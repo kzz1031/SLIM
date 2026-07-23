@@ -1,0 +1,16 @@
+--extra-index-url https://download.pytorch.org/whl/cu124
+torch==2.6.0+cu124
+torchvision==0.21.0+cu124
+accelerate==1.6.0
+av==16.0.1
+deepspeed==0.16.6
+numpy==2.2.4
+omegaconf==2.3.0
+pillow==12.2.0
+pyarrow==20.0.0
+safetensors==0.7.0
+scipy==1.15.2
+tqdm==4.67.1
+transformers==5.3.0
+wandb==0.27.2
+websockets==16.0

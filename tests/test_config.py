@@ -1,0 +1,42 @@
+import os
+from pathlib import Path
+
+from slim.compat.legacy import to_public_config, to_runtime_config
+from slim.config import load_config
+from slim.training.common import pin_run_to_resume_state
+
+
+ROOT = Path(__file__).parents[1]
+os.environ.setdefault("LIBERO_DATA_ROOT", "/tmp/libero")
+os.environ.setdefault("DINOV2_MODEL_DIR", "/tmp/dinov2")
+os.environ.setdefault("T5_MODEL_DIR", "/tmp/t5")
+
+
+def test_public_config_round_trip():
+    public = load_config(ROOT / "configs/libero/stage1_idm05_fdm1_h8.yaml")
+    runtime = to_runtime_config(public)
+    assert runtime.datasets.vla_data.data_sources[0].data_mix == "libero_all_90"
+    restored = to_public_config(runtime)
+    assert restored.model.name == "SLIM"
+    assert restored.training.objective == "idm_fdm"
+    assert restored.model.action_horizon == 8
+    assert restored.data.sources[0].data_mix == "libero_all_90"
+
+
+def test_ablation_inheritance():
+    config = load_config(
+        ROOT / "configs/libero/ablations/stage1_fdm_only_h8.yaml"
+    )
+    assert config.training.objective == "fdm"
+    assert config.model.transformer.idm_loss_weight == 0.0
+    assert config.model.transformer.fdm_loss_weight == 1.0
+
+
+def test_explicit_resume_reuses_original_run(tmp_path):
+    config = load_config(ROOT / "configs/libero/stage2_policy_h8_40ep.yaml")
+    state = tmp_path / "run_001" / "states" / "step_00001000"
+    state.mkdir(parents=True)
+    pin_run_to_resume_state(config, state)
+    assert config.run.root == str(tmp_path)
+    assert config.run.name == "run_001"
+    assert config.run.timestamp is False

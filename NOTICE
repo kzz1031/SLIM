@@ -1,0 +1,6 @@
+SLIM includes code derived from the StarVLA research repository under the MIT
+License. The action encoder includes NVIDIA-derived code under Apache-2.0; its
+source file retains the required SPDX notice.
+
+LIBERO and LIBERO-Plus are separate projects and are not redistributed here.
+Their licenses apply when those environments are installed.

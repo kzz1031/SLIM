@@ -1,0 +1,18 @@
+diff --git a/libero/libero/__init__.py b/libero/libero/__init__.py
+index 426ccc5..570d026 100644
+--- a/libero/libero/__init__.py
++++ b/libero/libero/__init__.py
+@@ -66,9 +66,10 @@ if not os.path.exists(config_file):
+     # Create a default config file
+ 
+     default_path_dict = get_default_path_dict()
+-    answer = input(
+-        "Do you want to specify a custom path for the dataset folder? (Y/N): "
+-    ).lower()
++    # answer = input(
++    #     "Do you want to specify a custom path for the dataset folder? (Y/N): "
++    # ).lower()
++    answer = "N"
+     if answer == "y":
+         # If the user wants to specify a custom storage path, prompt them to enter it
+         custom_dataset_path = input(
