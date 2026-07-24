@@ -316,7 +316,10 @@ def scalar_or_none(x):
 
 def steps_from_epochs(cfg, train_ds, accelerator):
     world_size = max(int(getattr(accelerator, "num_processes", 1)), 1)
-    grad_accum = int(cfg.training.get("gradient_accumulation_steps", 1))
+    grad_accum = max(
+        int(getattr(accelerator, "gradient_accumulation_steps", 1)),
+        1,
+    )
     global_batch = max(int(cfg.data.per_device_batch_size) * world_size * grad_accum, 1)
     steps_per_epoch = max(int(math.ceil(len(train_ds) / global_batch)), 1)
     max_epochs = cfg.training.get("max_epochs", None)

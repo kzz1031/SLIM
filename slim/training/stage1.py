@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import argparse
 import gc
-import os
 from pathlib import Path
 
 import torch
@@ -40,10 +39,10 @@ from slim.training.optimizer import build_parameter_groups, normalize_overrides
 logger = get_logger(__name__)
 
 
-def _build_accelerator() -> Accelerator:
-    grad_accum_steps = int(
-        os.environ.get("ACCELERATE_GRADIENT_ACCUMULATION_STEPS", "1")
-    )
+def _build_accelerator(cfg) -> Accelerator:
+    grad_accum_steps = int(cfg.training.get("gradient_accumulation_steps", 1))
+    if grad_accum_steps <= 0:
+        raise ValueError("training.gradient_accumulation_steps must be positive")
     return Accelerator(
         mixed_precision="bf16",
         gradient_accumulation_plugin=GradientAccumulationPlugin(
@@ -141,7 +140,7 @@ def main(
     auto_resume: bool = False,
 ):
     cfg = pin_run_to_resume_state(cfg, resume_state)
-    accelerator = _build_accelerator()
+    accelerator = _build_accelerator(cfg)
     cfg = sync_run_id_across_ranks(cfg)
     base_seed = int(cfg.get("seed", 42))
     set_seed(base_seed, device_specific=True)
@@ -220,6 +219,12 @@ def main(
                 f"max_train_steps={max_train_steps}; training loop will exit."
             )
         logger.info(f"[resume_state] loaded full training state from {resume_state_dir}")
+        if completed_steps > 0:
+            scheduler.step(completed_steps)
+            logger.info(
+                f"[resume_state] restored scheduler to step={completed_steps} "
+                f"lrs={scheduler.get_last_lr()}"
+            )
 
     if accelerator.is_main_process and "wandb" in cfg.logging.trackers:
         wandb.init(

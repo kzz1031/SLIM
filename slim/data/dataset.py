@@ -890,6 +890,25 @@ class LeRobotBaseDataset(Dataset):
             and int(np.asarray(stats["q99"]).shape[0]) == self.action_dim
         )
 
+    def _stats_cache_is_compatible(
+        self,
+        payload: Dict[str, Any],
+        stats: Dict[str, np.ndarray],
+    ) -> bool:
+        cached_indices = payload.get("action_indices")
+        expected_indices = (
+            list(self.action_indices) if self.action_indices is not None else None
+        )
+        return (
+            self._stats_match_action_dim(stats)
+            and str(payload.get("action_key", "action")) == self.action_key
+            and str(payload.get("normalization", "q01_q99"))
+            == self.action_normalization
+            and list(payload.get("action_normalized_dims", []))
+            == list(self.action_normalized_dims)
+            and cached_indices == expected_indices
+        )
+
     def _compute_stats_for_episodes(
         self, episodes: List[Dict[str, Any]]
     ) -> Dict[str, np.ndarray]:
@@ -959,14 +978,14 @@ class LeRobotBaseDataset(Dataset):
                     "q01": np.asarray(payload["q01"], dtype=np.float32),
                     "q99": np.asarray(payload["q99"], dtype=np.float32),
                 }
-                cached_action_key = str(payload.get("action_key", "action"))
-                if self._stats_match_action_dim(loaded_stats) and cached_action_key == self.action_key:
+                if self._stats_cache_is_compatible(payload, loaded_stats):
                     result[key] = loaded_stats
                     print(f"[SLIM][ACTION_STATS] Loaded cached stats for source '{key}': {stats_path}", flush=True)
                     continue
                 print(
                     f"[SLIM][ACTION_STATS] Ignoring cached stats for source '{key}' "
-                    f"because the action field or len(q01/q99) does not match: {stats_path}",
+                    f"because its action field, projection, normalization, or dimensions "
+                    f"do not match: {stats_path}",
                     flush=True,
                 )
             if key not in result:

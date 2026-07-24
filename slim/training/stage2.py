@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import argparse
 import gc
-import os
 from pathlib import Path
 
 import torch
@@ -38,10 +37,10 @@ from slim.training.optimizer import build_parameter_groups, normalize_overrides
 logger = get_logger(__name__)
 
 
-def _build_accelerator() -> Accelerator:
-    grad_accum_steps = int(
-        os.environ.get("ACCELERATE_GRADIENT_ACCUMULATION_STEPS", "1")
-    )
+def _build_accelerator(cfg) -> Accelerator:
+    grad_accum_steps = int(cfg.training.get("gradient_accumulation_steps", 1))
+    if grad_accum_steps <= 0:
+        raise ValueError("training.gradient_accumulation_steps must be positive")
     return Accelerator(
         mixed_precision="bf16",
         gradient_accumulation_plugin=GradientAccumulationPlugin(
@@ -150,7 +149,7 @@ def main(
     stop_after_steps: int | None = None,
 ):
     cfg = pin_run_to_resume_state(cfg, resume_state)
-    accelerator = _build_accelerator()
+    accelerator = _build_accelerator(cfg)
     cfg = sync_run_id_across_ranks(cfg)
     _require_stage2_slim_config(cfg)
 
@@ -288,15 +287,18 @@ def main(
             batch = next(train_iter)
 
         with accelerator.accumulate(model):
-            optimizer.zero_grad()
             loss_dict = model.forward(batch, mot_task_mode="policy")
             loss = loss_dict["action_loss"]
             accelerator.backward(loss)
-            if cfg.training.gradient_clipping is not None:
+            if (
+                accelerator.sync_gradients
+                and cfg.training.gradient_clipping is not None
+            ):
                 accelerator.clip_grad_norm_(model.parameters(), cfg.training.gradient_clipping)
             optimizer.step()
             if accelerator.sync_gradients:
                 scheduler.step()
+            optimizer.zero_grad()
 
             # EMA update after the real optimizer step; update_ema handles DeepSpeed ZeRO params.
             if ema_enabled and accelerator.sync_gradients:
@@ -306,6 +308,8 @@ def main(
         if accelerator.sync_gradients:
             completed_steps += 1
             pbar.update(1)
+        else:
+            continue
 
         if completed_steps % cfg.training.logging_frequency == 0 and accelerator.is_main_process:
             payload = {
