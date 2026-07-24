@@ -42,15 +42,51 @@ export SLIM_CACHE_DIR=/path/to/cache
 export SLIM_LANGUAGE_CACHE=/path/to/language_embeddings  # optional
 ```
 
-Expected datasets under `LIBERO_DATA_ROOT`:
+### LIBERO training data
 
-```text
-libero_object_no_noops_1.0.0_lerobot
-libero_goal_no_noops_1.0.0_lerobot
-libero_spatial_no_noops_1.0.0_lerobot
-libero_10_no_noops_1.0.0_lerobot
-libero_90_no_noops_lerobot
+The reported recipe uses the no-op-filtered **LeRobot v2.1** conversions from
+the [IPEC-COMMUNITY LIBERO collection](https://huggingface.co/collections/IPEC-COMMUNITY/libero-benchmark-dataset).
+It does not use the original LIBERO HDF5 files or a LeRobot v3 conversion.
+Download these five repositories:
+
+| Suite | Hugging Face repository | Episodes | Frames |
+| --- | --- | ---: | ---: |
+| LIBERO-Object | [`IPEC-COMMUNITY/libero_object_no_noops_1.0.0_lerobot`](https://huggingface.co/datasets/IPEC-COMMUNITY/libero_object_no_noops_1.0.0_lerobot) | 454 | 66,984 |
+| LIBERO-Goal | [`IPEC-COMMUNITY/libero_goal_no_noops_1.0.0_lerobot`](https://huggingface.co/datasets/IPEC-COMMUNITY/libero_goal_no_noops_1.0.0_lerobot) | 428 | 52,042 |
+| LIBERO-Spatial | [`IPEC-COMMUNITY/libero_spatial_no_noops_1.0.0_lerobot`](https://huggingface.co/datasets/IPEC-COMMUNITY/libero_spatial_no_noops_1.0.0_lerobot) | 432 | 52,970 |
+| LIBERO-10 | [`IPEC-COMMUNITY/libero_10_no_noops_1.0.0_lerobot`](https://huggingface.co/datasets/IPEC-COMMUNITY/libero_10_no_noops_1.0.0_lerobot) | 379 | 101,469 |
+| LIBERO-90 | [`IPEC-COMMUNITY/libero_90_no_noops_lerobot`](https://huggingface.co/datasets/IPEC-COMMUNITY/libero_90_no_noops_lerobot) | 3,921 | 569,249 |
+
+With `huggingface_hub` installed, the following downloads each repository into
+the directory name expected by the configs:
+
+```bash
+mkdir -p "$LIBERO_DATA_ROOT"
+for repo in \
+  IPEC-COMMUNITY/libero_object_no_noops_1.0.0_lerobot \
+  IPEC-COMMUNITY/libero_goal_no_noops_1.0.0_lerobot \
+  IPEC-COMMUNITY/libero_spatial_no_noops_1.0.0_lerobot \
+  IPEC-COMMUNITY/libero_10_no_noops_1.0.0_lerobot \
+  IPEC-COMMUNITY/libero_90_no_noops_lerobot
+do
+  hf download "$repo" \
+    --repo-type dataset \
+    --local-dir "$LIBERO_DATA_ROOT/${repo#*/}"
+done
 ```
+
+Each dataset must report `codebase_version: v2.1` and `fps: 20` in
+`meta/info.json`. The camera keys are `observation.images.image` and
+`observation.images.wrist_image`; both contain 256x256 AV1 video. Actions are
+7D and the stored `observation.state` is 8D. The canonical config consumes the
+first seven state values (`xyz + rotation3 + one gripper value`). The model
+resizes images to 224x224 during loading.
+
+Stage 1 uses `libero_all_90`, which combines all five datasets. Stage 2 uses
+`libero_all`, which contains only Object, Goal, Spatial, and LIBERO-10. These
+mixtures contain 5,614 episodes / 842,714 frames and 1,693 episodes / 273,465
+frames, respectively, before splitting. For parity with the reported runs,
+the loader excludes Goal episode 82, leaving 5,613 and 1,692 usable episodes.
 
 See [docs/environments.md](docs/environments.md) for exact training,
 LIBERO, and LIBERO-Plus environments.
