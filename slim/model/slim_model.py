@@ -102,8 +102,9 @@ class SLIMModel(PolicyModel):
         self.use_language_condition = bool(
             self.config.framework.action_model.get("use_language_condition", False)
         )
-        language_encoder_path = self.config.framework.action_model.get(
-            "language_encoder_path", os.environ.get("T5_MODEL_DIR")
+        language_encoder_path = (
+            self.config.framework.action_model.get("language_encoder_path")
+            or os.environ.get("T5_MODEL_DIR")
         )
         self.language_encoder_path = (
             str(language_encoder_path) if language_encoder_path else None
