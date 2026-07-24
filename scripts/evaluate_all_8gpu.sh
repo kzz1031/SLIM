@@ -118,7 +118,8 @@ run_standard() {
     for gpu in $(seq 0 7); do
       local start=$((gpu * 50 / 8))
       local end=$(((gpu + 1) * 50 / 8 - 1))
-      CUDA_VISIBLE_DEVICES="$gpu" MUJOCO_EGL_DEVICE_ID=0 \
+      CUDA_VISIBLE_DEVICES="$gpu" MUJOCO_EGL_DEVICE_ID="$gpu" \
+        TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 \
         PYTHONPATH="${REPO_ROOT}${SLIM_LIBERO_HOME:+:${SLIM_LIBERO_HOME}}" \
         "$LIBERO_PYTHON" -m slim.evaluation.libero.evaluate \
         --checkpoint "$CHECKPOINT" \
@@ -150,7 +151,8 @@ run_plus() {
     for gpu in $(seq 0 7); do
       local start=$((gpu * count / 8))
       local end=$(((gpu + 1) * count / 8 - 1))
-      CUDA_VISIBLE_DEVICES="$gpu" MUJOCO_EGL_DEVICE_ID=0 \
+      CUDA_VISIBLE_DEVICES="$gpu" MUJOCO_EGL_DEVICE_ID="$gpu" \
+        TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 \
         PYTHONPATH="${REPO_ROOT}${SLIM_PLUS_HOME:+:${SLIM_PLUS_HOME}}" \
         "$PLUS_PYTHON" -m slim.evaluation.libero_plus.evaluate \
         --checkpoint "$CHECKPOINT" \
