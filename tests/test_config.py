@@ -32,6 +32,18 @@ def test_ablation_inheritance():
     assert config.model.transformer.fdm_loss_weight == 1.0
 
 
+def test_canonical_stage_specific_data_and_diffusion_settings():
+    stage1 = load_config(ROOT / "configs/libero/stage1_idm05_fdm1_h8.yaml")
+    stage2 = load_config(ROOT / "configs/libero/stage2_policy_h8_40ep.yaml")
+
+    assert stage1.model.vision_encoder.vision_condition_mode == "dense_patch"
+    assert stage2.model.vision_encoder.vision_condition_mode == "dense_patch"
+    assert stage1.model.repeated_diffusion_steps == 1
+    assert stage2.model.repeated_diffusion_steps == 4
+    assert stage1.data.video_backend == "torchvision_av"
+    assert stage2.data.video_backend == "frames"
+
+
 def test_explicit_resume_reuses_original_run(tmp_path):
     config = load_config(ROOT / "configs/libero/stage2_policy_h8_40ep.yaml")
     state = tmp_path / "run_001" / "states" / "step_00001000"

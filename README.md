@@ -39,7 +39,7 @@ export LIBERO_DATA_ROOT=/path/to/lerobot/libero
 export DINOV2_MODEL_DIR=/path/to/dinov2-vitb14
 export T5_MODEL_DIR=/path/to/t5-small
 export SLIM_CACHE_DIR=/path/to/cache
-export SLIM_LANGUAGE_CACHE=/path/to/language_embeddings  # optional
+export SLIM_LANGUAGE_CACHE=/path/to/language_embeddings
 ```
 
 ### LIBERO training data
@@ -88,6 +88,35 @@ mixtures contain 5,614 episodes / 842,714 frames and 1,693 episodes / 273,465
 frames, respectively, before splitting. For parity with the reported runs,
 the loader excludes Goal episode 82, leaving 5,613 and 1,692 usable episodes.
 
+For exact input parity with the reported runs, precompute float16 T5 embeddings
+for the four `libero_all` datasets. The captured canonical run had no
+LIBERO-90 cache and therefore encoded that suite online:
+
+```bash
+python scripts/precompute_language_embeddings.py \
+  --data-root "$LIBERO_DATA_ROOT" \
+  --data-mix libero_all \
+  --output-dir "$SLIM_LANGUAGE_CACHE"
+```
+
+Stage 1 reads the original AV1 videos. The reported Stage 2 run used
+deterministic JPEG frames produced from the four `libero_all` datasets. Extract
+them once with Pillow JPEG quality 95:
+
+```bash
+python scripts/extract_lerobot_frames.py --workers 16 \
+  "$LIBERO_DATA_ROOT/libero_object_no_noops_1.0.0_lerobot" \
+  "$LIBERO_DATA_ROOT/libero_goal_no_noops_1.0.0_lerobot" \
+  "$LIBERO_DATA_ROOT/libero_spatial_no_noops_1.0.0_lerobot" \
+  "$LIBERO_DATA_ROOT/libero_10_no_noops_1.0.0_lerobot"
+```
+
+The Stage 2 config also evaluates four independent flow-matching noise/time
+samples per observation (`repeated_diffusion_steps: 4`), as in the reported
+run. These preprocessing details are part of the canonical recipe; the online
+T5 and video backends remain available for convenience but are not byte-level
+input matches.
+
 See [docs/environments.md](docs/environments.md) for exact training,
 LIBERO, and LIBERO-Plus environments.
 
@@ -111,8 +140,6 @@ torchrun --standalone --nproc-per-node=8 \
   -m slim.training.stage1 \
   --config configs/libero/stage1_idm05_fdm1_h8.yaml
 ```
-
-Stage 2:
 
 ```bash
 torchrun --standalone --nproc-per-node=8 \

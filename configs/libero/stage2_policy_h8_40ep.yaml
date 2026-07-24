@@ -28,7 +28,7 @@ model:
   max_language_tokens: 32
   language_embedding_dim: 512
   inference_steps: 4
-  repeated_diffusion_steps: 1
+  repeated_diffusion_steps: 4
   decoder_hidden_dim: 1024
   transformer:
     hidden_dim: 768
@@ -67,7 +67,7 @@ data:
   prefetch_factor: 2
   persistent_workers: true
   dataloader_timeout_s: 300
-  video_backend: torchvision_av
+  video_backend: frames
 
 training:
   stage: 2
