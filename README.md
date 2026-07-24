@@ -202,6 +202,7 @@ python -m slim.evaluation.libero.evaluate \
 For LIBERO-Plus:
 
 ```bash
+TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 \
 python -m slim.evaluation.libero_plus.evaluate \
   --checkpoint /path/to/epoch_40_pytorch_model.pt \
   --task_suite_name all \

@@ -33,8 +33,6 @@ pip install -r requirements-eval.txt
 git clone https://github.com/Lifelong-Robot-Learning/LIBERO.git
 cd LIBERO
 git checkout 8f1084e3132a39270c3a13ebe37270a43ece2a01
-git apply --check /path/to/SLIM/patches/libero-noninteractive.patch
-git apply /path/to/SLIM/patches/libero-noninteractive.patch
 pip install -e . --no-deps
 cd /path/to/SLIM
 pip install -e . --no-deps
@@ -45,8 +43,34 @@ packages for PyTorch 2.7.1 with CUDA 12.6, MuJoCo 3.3.2, robosuite 1.4.0, and
 NumPy 1.26.4. Installing LIBERO with `--no-deps` prevents its package metadata
 from replacing these versions.
 
-Set `LIBERO_CONFIG_PATH` if the environment should not write its default
-configuration under the home directory.
+The 8-GPU launcher creates an isolated LIBERO configuration automatically. For
+manual evaluation, create the same five-entry `config.yaml` before importing
+LIBERO:
+
+```bash
+export SLIM_LIBERO_HOME=/path/to/LIBERO
+export LIBERO_CONFIG_PATH=/path/to/libero-standard-config
+mkdir -p "$LIBERO_CONFIG_PATH"
+python - <<'PY'
+import os
+from pathlib import Path
+
+checkout = Path(os.environ["SLIM_LIBERO_HOME"]).resolve()
+root = checkout / "libero" / "libero"
+config = Path(os.environ["LIBERO_CONFIG_PATH"]) / "config.yaml"
+values = {
+    "assets": root / "assets",
+    "bddl_files": root / "bddl_files",
+    "benchmark_root": root,
+    "datasets": checkout / "libero" / "datasets",
+    "init_states": root / "init_files",
+}
+config.write_text(
+    "".join(f'{key}: "{value}"\n' for key, value in values.items()),
+    encoding="utf-8",
+)
+PY
+```
 
 PyTorch 2.6 and newer default `torch.load()` to `weights_only=True`, while
 LIBERO initialization states contain NumPy objects. For a manual evaluation,
@@ -72,12 +96,14 @@ pip install -r requirements-eval.txt
 git clone https://github.com/sylvestf/LIBERO-plus.git
 cd LIBERO-plus
 git checkout 4976dc30028e805ff8094b55501d532c48fec182
-git apply --check /path/to/SLIM/patches/libero-plus-mujoco332.patch
-git apply /path/to/SLIM/patches/libero-plus-mujoco332.patch
 pip install -e . --no-deps
 cd /path/to/SLIM
 pip install -e . --no-deps
 ```
+
+For manual LIBERO-Plus evaluation, generate its config with the same snippet,
+using `SLIM_LIBERO_HOME=/path/to/LIBERO-plus` and a separate
+`LIBERO_CONFIG_PATH`.
 
 Do not install the two environment repositories into the same virtual
 environment; both expose the `libero` Python package.
