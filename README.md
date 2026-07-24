@@ -139,11 +139,15 @@ action chunks.
 ## Evaluation
 
 Install the two environments described in
-[docs/environments.md](docs/environments.md). For one standard suite:
+[docs/environments.md](docs/environments.md). The following command is a
+single-process evaluation client. It connects to the policy server on port
+10093 started in the previous section and evaluates one suite:
 
 ```bash
 python -m slim.evaluation.libero.evaluate \
   --checkpoint /path/to/epoch_40_pytorch_model.pt \
+  --host 127.0.0.1 \
+  --port 10093 \
   --task_suite_name libero_10 \
   --num_trials_per_task 50 \
   --action_chunk_size 8
@@ -163,9 +167,36 @@ The reported standard LIBERO protocol does not send proprioception. The
 reported LIBERO-Plus protocol sends the legacy 7D state; pass
 `--no-send-state` to disable it for an explicit ablation.
 
-For the complete 8-GPU protocol, `scripts/evaluate_all_8gpu.sh` waits for a
-stable checkpoint and eight idle GPUs, then runs LIBERO followed by
-LIBERO-Plus. It writes episode markers and an aggregate `summary.txt`.
+For the complete reported protocol, configure the training and evaluation
+Python interpreters and run the 8-GPU launcher:
+
+```bash
+export SLIM_TRAIN_PYTHON=/path/to/slim-training-env/bin/python
+export SLIM_LIBERO_PYTHON=/path/to/libero-mujoco332-env/bin/python
+export SLIM_PLUS_PYTHON=/path/to/libero-plus-mujoco332-env/bin/python
+export SLIM_LIBERO_HOME=/path/to/LIBERO
+export SLIM_PLUS_HOME=/path/to/LIBERO-plus
+export LIBERO_PLUS_CLASSIFICATION="$SLIM_PLUS_HOME/libero/libero/benchmark/task_classification.json"
+
+bash scripts/evaluate_all_8gpu.sh \
+  /path/to/epoch_40_pytorch_model.pt \
+  outputs/canonical_eval \
+  12000
+```
+
+The optional final argument is the first of eight consecutive server ports.
+The launcher requires eight idle GPUs, starts one policy server and one
+evaluation worker per GPU, and evaluates the four standard LIBERO suites
+before LIBERO-Plus. It waits for a stable checkpoint and free GPUs, so it can
+also be started before training finishes. Full evaluation disables video
+encoding by default and writes one success/failure marker per episode plus
+aggregate summaries to:
+
+```text
+outputs/canonical_eval/
+  libero/summary.txt
+  libero_plus/summary.txt
+```
 
 ## Reproducibility
 
