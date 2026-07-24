@@ -14,6 +14,7 @@ LIBERO_PYTHON="${SLIM_LIBERO_PYTHON:-python}"
 PLUS_PYTHON="${SLIM_PLUS_PYTHON:-python}"
 CHECK_INTERVAL="${CHECK_INTERVAL:-60}"
 GPU_STABLE_CHECKS="${GPU_STABLE_CHECKS:-2}"
+SERVER_START_TIMEOUT="${SERVER_START_TIMEOUT:-900}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SLIM_LIBERO_HOME="${SLIM_LIBERO_HOME:-}"
 SLIM_PLUS_HOME="${SLIM_PLUS_HOME:-}"
@@ -51,13 +52,14 @@ wait_for_gpus() {
 
 wait_for_port() {
   local port="$1"
-  "$LIBERO_PYTHON" - "$port" <<'PY'
+  "$LIBERO_PYTHON" - "$port" "$SERVER_START_TIMEOUT" <<'PY'
 import socket
 import sys
 import time
 
 port = int(sys.argv[1])
-for _ in range(180):
+timeout = int(sys.argv[2])
+for _ in range(timeout):
     with socket.socket() as sock:
         if sock.connect_ex(("127.0.0.1", port)) == 0:
             raise SystemExit(0)
