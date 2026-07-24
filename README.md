@@ -210,6 +210,11 @@ outputs/canonical_eval/
   libero_plus/summary.txt
 ```
 
+To rerun only one phase, prefix the command with `EVAL_PHASE=standard` or
+`EVAL_PHASE=plus`. The launcher gives standard LIBERO and LIBERO-Plus separate
+configuration directories, preventing their identically named `libero`
+packages from sharing benchmark paths.
+
 ## Reproducibility
 
 `scripts/validate_parity.py` compares the independent package against a source

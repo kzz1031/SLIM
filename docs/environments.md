@@ -98,6 +98,11 @@ export SLIM_LIBERO_PYTHON=/path/to/libero-env/bin/python
 export SLIM_PLUS_PYTHON=/path/to/libero-plus-env/bin/python
 ```
 
+The launcher creates separate LIBERO configuration directories under the
+evaluation output root, so the standard and Plus checkouts never share BDDL,
+asset, or initialization-state paths. Set `EVAL_PHASE=standard` or
+`EVAL_PHASE=plus` to rerun only one phase; the default is `all`.
+
 Verify both evaluation environments before launching:
 
 ```bash

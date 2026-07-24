@@ -15,11 +15,35 @@ PLUS_PYTHON="${SLIM_PLUS_PYTHON:-python}"
 CHECK_INTERVAL="${CHECK_INTERVAL:-60}"
 GPU_STABLE_CHECKS="${GPU_STABLE_CHECKS:-2}"
 SERVER_START_TIMEOUT="${SERVER_START_TIMEOUT:-900}"
+EVAL_PHASE="${EVAL_PHASE:-all}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SLIM_LIBERO_HOME="${SLIM_LIBERO_HOME:-}"
 SLIM_PLUS_HOME="${SLIM_PLUS_HOME:-}"
+STANDARD_CONFIG_DIR="$OUTPUT_ROOT/.libero_standard"
+PLUS_CONFIG_DIR="$OUTPUT_ROOT/.libero_plus"
 
 cd "$REPO_ROOT"
+
+prepare_libero_config() {
+  local config_dir="$1"
+  local checkout="$2"
+  local benchmark_root="$checkout/libero/libero"
+  mkdir -p "$config_dir"
+  cat >"$config_dir/config.yaml" <<EOF
+assets: "$benchmark_root/assets"
+bddl_files: "$benchmark_root/bddl_files"
+benchmark_root: "$benchmark_root"
+datasets: "$checkout/libero/datasets"
+init_states: "$benchmark_root/init_files"
+EOF
+}
+
+if [[ -z "$SLIM_LIBERO_HOME" || -z "$SLIM_PLUS_HOME" ]]; then
+  echo "SLIM_LIBERO_HOME and SLIM_PLUS_HOME must both be set." >&2
+  exit 2
+fi
+prepare_libero_config "$STANDARD_CONFIG_DIR" "$SLIM_LIBERO_HOME"
+prepare_libero_config "$PLUS_CONFIG_DIR" "$SLIM_PLUS_HOME"
 
 wait_for_checkpoint() {
   local previous_size=-1
@@ -121,6 +145,7 @@ run_standard() {
       local start=$((gpu * 50 / 8))
       local end=$(((gpu + 1) * 50 / 8 - 1))
       CUDA_VISIBLE_DEVICES="$gpu" MUJOCO_EGL_DEVICE_ID="$gpu" \
+        LIBERO_CONFIG_PATH="$STANDARD_CONFIG_DIR" \
         TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 \
         PYTHONPATH="${REPO_ROOT}${SLIM_LIBERO_HOME:+:${SLIM_LIBERO_HOME}}" \
         "$LIBERO_PYTHON" -m slim.evaluation.libero.evaluate \
@@ -154,6 +179,7 @@ run_plus() {
       local start=$((gpu * count / 8))
       local end=$(((gpu + 1) * count / 8 - 1))
       CUDA_VISIBLE_DEVICES="$gpu" MUJOCO_EGL_DEVICE_ID="$gpu" \
+        LIBERO_CONFIG_PATH="$PLUS_CONFIG_DIR" \
         TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 \
         PYTHONPATH="${REPO_ROOT}${SLIM_PLUS_HOME:+:${SLIM_PLUS_HOME}}" \
         "$PLUS_PYTHON" -m slim.evaluation.libero_plus.evaluate \
@@ -175,7 +201,23 @@ run_plus() {
 }
 
 wait_for_checkpoint
-wait_for_gpus
-run_standard
-wait_for_gpus
-run_plus
+case "$EVAL_PHASE" in
+  all)
+    wait_for_gpus
+    run_standard
+    wait_for_gpus
+    run_plus
+    ;;
+  standard)
+    wait_for_gpus
+    run_standard
+    ;;
+  plus)
+    wait_for_gpus
+    run_plus
+    ;;
+  *)
+    echo "Unknown EVAL_PHASE=$EVAL_PHASE; expected all, standard, or plus." >&2
+    exit 2
+    ;;
+esac
