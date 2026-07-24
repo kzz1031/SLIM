@@ -91,6 +91,17 @@ the loader excludes Goal episode 82, leaving 5,613 and 1,692 usable episodes.
 See [docs/environments.md](docs/environments.md) for exact training,
 LIBERO, and LIBERO-Plus environments.
 
+SLIM uses three separate environments:
+
+| Purpose | Python | Simulator |
+| --- | --- | --- |
+| Training and policy serving | 3.12 | None |
+| Standard LIBERO evaluation | 3.11 | LIBERO at `8f1084e`, MuJoCo 3.3.2 |
+| LIBERO-Plus evaluation | 3.11 | LIBERO-Plus at `4976dc3`, MuJoCo 3.3.2 |
+
+Do not install LIBERO and LIBERO-Plus into the same environment because both
+provide a package named `libero`.
+
 ## Training
 
 Stage 1:
@@ -144,6 +155,7 @@ single-process evaluation client. It connects to the policy server on port
 10093 started in the previous section and evaluates one suite:
 
 ```bash
+TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 \
 python -m slim.evaluation.libero.evaluate \
   --checkpoint /path/to/epoch_40_pytorch_model.pt \
   --host 127.0.0.1 \

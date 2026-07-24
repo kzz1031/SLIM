@@ -1,15 +1,25 @@
 --extra-index-url https://download.pytorch.org/whl/cu126
 torch==2.7.1+cu126
 torchvision==0.22.1+cu126
+bddl==1.0.1
+cloudpickle==3.1.1
+easydict==1.13
+einops==0.8.1
+future==0.18.2
+hydra-core==1.3.2
 imageio==2.37.0
 imageio-ffmpeg==0.6.0
+matplotlib==3.10.5
 msgpack==1.1.1
 mujoco==3.3.2
 numpy==1.26.4
 omegaconf==2.3.0
 opencv-python==4.11.0.86
 pyyaml==6.0.2
+robomimic==0.2.0
 robosuite==1.4.0
+scikit-image==0.25.2
+thop==0.1.1.post2209072238
 tqdm==4.67.1
 typing-extensions==4.15.0
 websockets==15.0.1
