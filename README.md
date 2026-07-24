@@ -39,8 +39,12 @@ export LIBERO_DATA_ROOT=/path/to/lerobot/libero
 export DINOV2_MODEL_DIR=/path/to/dinov2-vitb14
 export T5_MODEL_DIR=/path/to/t5-small
 export SLIM_CACHE_DIR=/path/to/cache
-export SLIM_LANGUAGE_CACHE=/path/to/language_embeddings
+export SLIM_LANGUAGE_CACHE=/path/to/language_embeddings  # optional
 ```
+
+If `SLIM_CACHE_DIR` is unset, action statistics use `.cache/slim` relative to
+the working directory. `SLIM_LANGUAGE_CACHE` has no implicit storage path:
+when it is unset, language is encoded online with the local T5 model.
 
 ### LIBERO training data
 
@@ -99,9 +103,10 @@ python scripts/precompute_language_embeddings.py \
   --output-dir "$SLIM_LANGUAGE_CACHE"
 ```
 
-Stage 1 reads the original AV1 videos. The reported Stage 2 run used
-deterministic JPEG frames produced from the four `libero_all` datasets. Extract
-them once with Pillow JPEG quality 95:
+The default Stage 1 and Stage 2 configs read the original AV1 videos. The
+captured reference Stage 2 run instead used deterministic JPEG frames produced
+from the four `libero_all` datasets. To reproduce that input path, extract them
+once with Pillow JPEG quality 95:
 
 ```bash
 python scripts/extract_lerobot_frames.py --workers 16 \
@@ -111,11 +116,10 @@ python scripts/extract_lerobot_frames.py --workers 16 \
   "$LIBERO_DATA_ROOT/libero_10_no_noops_1.0.0_lerobot"
 ```
 
-The Stage 2 config also evaluates four independent flow-matching noise/time
-samples per observation (`repeated_diffusion_steps: 4`), as in the reported
-run. These preprocessing details are part of the canonical recipe; the online
-T5 and video backends remain available for convenience but are not byte-level
-input matches.
+Then use `configs/libero/stage2_policy_h8_40ep_frames.yaml`, or override
+`--data.video_backend=frames`. The Stage 2 configs evaluate four independent
+flow-matching noise/time samples per observation
+(`repeated_diffusion_steps: 4`), as in the reported run.
 
 See [docs/environments.md](docs/environments.md) for exact training,
 LIBERO, and LIBERO-Plus environments.
