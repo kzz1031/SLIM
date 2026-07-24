@@ -49,7 +49,7 @@
     "websockets": "16.0"
   },
   "evaluation_environments": {
-    "python": "3.11",
+    "python": "3.11.8",
     "mujoco": "3.3.2",
     "torch": "2.7.1+cu126",
     "torchvision": "0.22.1+cu126",

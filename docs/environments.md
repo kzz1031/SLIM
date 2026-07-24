@@ -6,7 +6,7 @@ LIBERO-Plus evaluation. The two simulators both install a Python package named
 
 ## Training
 
-Use Python 3.12 and CUDA 12.4:
+Use Python 3.12.9 and CUDA 12.4:
 
 ```bash
 python3.12 -m venv .venv-train
@@ -23,7 +23,7 @@ and weight hashes used for the reported runs are recorded in
 
 ## LIBERO
 
-Use a separate Python 3.11 environment:
+Use a separate Python 3.11.8 environment:
 
 ```bash
 python3.11 -m venv .venv-libero
@@ -60,7 +60,7 @@ The 8-GPU launcher sets this variable automatically.
 
 ## LIBERO-Plus
 
-Create another Python 3.11 environment from `requirements-eval.txt`, install
+Create another Python 3.11.8 environment from `requirements-eval.txt`, install
 LIBERO-Plus at revision
 `4976dc30028e805ff8094b55501d532c48fec182`, and apply:
 

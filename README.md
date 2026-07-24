@@ -32,6 +32,9 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
+The reported training environment used Python 3.12.9. The repository
+`.python-version` records this exact patch version.
+
 Set all machine-specific paths through environment variables:
 
 ```bash
@@ -128,9 +131,9 @@ SLIM uses three separate environments:
 
 | Purpose | Python | Simulator |
 | --- | --- | --- |
-| Training and policy serving | 3.12 | None |
-| Standard LIBERO evaluation | 3.11 | LIBERO at `8f1084e`, MuJoCo 3.3.2 |
-| LIBERO-Plus evaluation | 3.11 | LIBERO-Plus at `4976dc3`, MuJoCo 3.3.2 |
+| Training and policy serving | 3.12.9 | None |
+| Standard LIBERO evaluation | 3.11.8 | LIBERO at `8f1084e`, MuJoCo 3.3.2 |
+| LIBERO-Plus evaluation | 3.11.8 | LIBERO-Plus at `4976dc3`, MuJoCo 3.3.2 |
 
 Do not install LIBERO and LIBERO-Plus into the same environment because both
 provide a package named `libero`.
