@@ -225,15 +225,32 @@ run_plus() {
     local suite="${suites[$index]}"
     local count="${counts[$index]}"
     mkdir -p "$root/$suite"
-    local completed_before pending_this_run
-    completed_before="$(find "$root/$suite" -maxdepth 1 -type f \
-      -name "rollout_${suite}_task*_episode*_*.txt" 2>/dev/null | wc -l | tr -d ' ')"
-    pending_this_run=$((count - completed_before))
-    ((pending_this_run < 0)) && pending_this_run=0
+    local task_id_dir="$root/.task_ids/$suite"
+    local completed_file="$task_id_dir/completed.txt"
+    local pending_file="$task_id_dir/pending.txt"
+    mkdir -p "$task_id_dir"
+    find "$root/$suite" -maxdepth 1 -type f \
+      -name "rollout_${suite}_task*_episode*_*.txt" -printf '%f\n' \
+      | sed -n 's/.*_task\([0-9][0-9]*\)_episode.*/\1/p' \
+      | sort -n -u >"$completed_file"
+    awk 'FILENAME == ARGV[1] {completed[$1] = 1; next} !($1 in completed)' \
+      "$completed_file" <(seq 0 "$((count - 1))") >"$pending_file"
+    local pending_this_run
+    pending_this_run="$(wc -l <"$pending_file" | tr -d ' ')"
+    if [[ "$pending_this_run" -eq 0 ]]; then
+      print_plus_progress "$suite" "$root/$suite" "$count" 0
+      continue
+    fi
+
+    local worker_count=8
+    if [[ "$pending_this_run" -lt "$worker_count" ]]; then
+      worker_count="$pending_this_run"
+    fi
     local pids=()
-    for gpu in $(seq 0 7); do
-      local start=$((gpu * count / 8))
-      local end=$(((gpu + 1) * count / 8 - 1))
+    for gpu in $(seq 0 "$((worker_count - 1))"); do
+      local task_ids_file="$task_id_dir/gpu${gpu}.txt"
+      awk -v workers="$worker_count" -v rank="$gpu" \
+        '((NR - 1) % workers) == rank' "$pending_file" >"$task_ids_file"
       local visible_devices
       visible_devices="$(eval_visible_devices "$gpu")"
       CUDA_VISIBLE_DEVICES="$visible_devices" MUJOCO_EGL_DEVICE_ID=0 \
@@ -244,7 +261,7 @@ run_plus() {
         --checkpoint "$CHECKPOINT" \
         --host 127.0.0.1 --port $((BASE_PORT + gpu)) \
         --task_suite_name "$suite" \
-        --task_start_idx "$start" --task_end_idx "$end" \
+        --task_ids_file "$task_ids_file" \
         --num_trials_per_task 1 --action_chunk_size 8 \
         --resume 1 --save_video 0 \
         --video_out_path "$root/$suite" \
