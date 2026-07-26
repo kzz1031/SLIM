@@ -136,7 +136,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description=(
             "Decode LeRobot v2.1 videos and save the JPEG frames consumed by "
-            "the canonical Stage 2 recipe."
+            "the canonical Stage 1 and Stage 2 recipes."
         )
     )
     parser.add_argument(

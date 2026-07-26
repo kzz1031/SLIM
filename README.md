@@ -18,7 +18,7 @@ Training has two explicit stages:
 2. **Flow-Matching Policy Training** learns the control policy from current
    observations, language, proprioception, and demonstrations.
 
-The canonical LIBERO recipe uses all+90 for Stage 1 with IDM:FDM = 0.5:1,
+The canonical LIBERO recipe uses all+90 for Stage 1 with IDM:FDM = 0.25:1,
 H8 for 3 epochs, followed by policy-only Stage 2 on LIBERO all for 40 epochs.
 
 ## Installation
@@ -106,24 +106,22 @@ python scripts/precompute_language_embeddings.py \
   --output-dir "$SLIM_LANGUAGE_CACHE"
 ```
 
-The canonical Stage 1 config reads the original AV1 videos. The canonical
-Stage 2 config matches the reported run and reads deterministic JPEG frames
-produced from the four `libero_all` datasets. Extract them once with Pillow
-JPEG quality 95:
+The canonical Stage 1 and Stage 2 configs read deterministic JPEG frames.
+Extract them once from all five datasets with Pillow JPEG quality 95:
 
 ```bash
 python scripts/extract_lerobot_frames.py --workers 16 \
   "$LIBERO_DATA_ROOT/libero_object_no_noops_1.0.0_lerobot" \
   "$LIBERO_DATA_ROOT/libero_goal_no_noops_1.0.0_lerobot" \
   "$LIBERO_DATA_ROOT/libero_spatial_no_noops_1.0.0_lerobot" \
-  "$LIBERO_DATA_ROOT/libero_10_no_noops_1.0.0_lerobot"
+  "$LIBERO_DATA_ROOT/libero_10_no_noops_1.0.0_lerobot" \
+  "$LIBERO_DATA_ROOT/libero_90_no_noops_lerobot"
 ```
 
-Then use `configs/libero/stage2_policy_h8_40ep.yaml`. The explicit
-`configs/libero/stage2_policy_h8_40ep_video.yaml` alternative reads the
-original videos but does not reproduce the reported Stage 2 input path. The
-Stage 2 configs evaluate four independent flow-matching noise/time samples per observation
-(`repeated_diffusion_steps: 4`), as in the reported run.
+The explicit `stage1_idm025_fdm1_h8_video.yaml` and
+`stage2_policy_h8_40ep_video.yaml` alternatives read the original videos.
+The Stage 2 configs evaluate four independent flow-matching noise/time samples
+per observation (`repeated_diffusion_steps: 4`), as in the reported run.
 
 See [docs/environments.md](docs/environments.md) for exact training,
 LIBERO, and LIBERO-Plus environments.
@@ -146,7 +144,7 @@ Stage 1:
 ```bash
 torchrun --standalone --nproc-per-node=8 \
   -m slim.training.stage1 \
-  --config configs/libero/stage1_idm05_fdm1_h8.yaml
+  --config configs/libero/stage1_idm025_fdm1_h8.yaml
 ```
 
 ```bash
