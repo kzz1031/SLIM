@@ -42,9 +42,9 @@ print_plus_progress() {
   remaining=$((total - completed))
   ((remaining < 0)) && remaining=0
   completion_rate="$(awk -v value="$completed" -v total="$total" \
-    'BEGIN {printf "%.2f", total > 0 ? value * 100 / total : 0}')"
+    'BEGIN {printf "%.2f", (total > 0 ? value * 100 / total : 0)}')"
   success_rate="$(awk -v value="$success" -v total="$completed" \
-    'BEGIN {printf "%.2f", total > 0 ? value * 100 / total : 0}')"
+    'BEGIN {printf "%.2f", (total > 0 ? value * 100 / total : 0)}')"
   log "[progress][$suite] completed=$completed/$total (${completion_rate}%), remaining=$remaining, success=$success, success_rate=${success_rate}%, pending_this_run=$pending_this_run"
 }
 
