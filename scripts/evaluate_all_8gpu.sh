@@ -16,6 +16,7 @@ CHECK_INTERVAL="${CHECK_INTERVAL:-60}"
 GPU_STABLE_CHECKS="${GPU_STABLE_CHECKS:-2}"
 SERVER_START_TIMEOUT="${SERVER_START_TIMEOUT:-900}"
 PROGRESS_INTERVAL_SECONDS="${PROGRESS_INTERVAL_SECONDS:-300}"
+PLUS_PROCESS_COUNT="${PLUS_PROCESS_COUNT:-32}"
 EVAL_PHASE="${EVAL_PHASE:-all}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SLIM_LIBERO_HOME="${SLIM_LIBERO_HOME:-}"
@@ -24,6 +25,7 @@ STANDARD_CONFIG_DIR="$OUTPUT_ROOT/.libero_standard"
 PLUS_CONFIG_DIR="$OUTPUT_ROOT/.libero_plus"
 
 cd "$REPO_ROOT"
+ulimit -n 1048576
 
 log() {
   printf '[%s] %s\n' "$(date -Is)" "$*"
@@ -242,30 +244,31 @@ run_plus() {
       continue
     fi
 
-    local worker_count=8
+    local worker_count="$PLUS_PROCESS_COUNT"
     if [[ "$pending_this_run" -lt "$worker_count" ]]; then
       worker_count="$pending_this_run"
     fi
     local pids=()
-    for gpu in $(seq 0 "$((worker_count - 1))"); do
-      local task_ids_file="$task_id_dir/gpu${gpu}.txt"
-      awk -v workers="$worker_count" -v rank="$gpu" \
+    for worker in $(seq 0 "$((worker_count - 1))"); do
+      local server_gpu=$((worker % 8))
+      local task_ids_file="$task_id_dir/worker${worker}.txt"
+      awk -v workers="$worker_count" -v rank="$worker" \
         '((NR - 1) % workers) == rank' "$pending_file" >"$task_ids_file"
       local visible_devices
-      visible_devices="$(eval_visible_devices "$gpu")"
+      visible_devices="$(eval_visible_devices "$server_gpu")"
       CUDA_VISIBLE_DEVICES="$visible_devices" MUJOCO_EGL_DEVICE_ID=0 \
         LIBERO_CONFIG_PATH="$PLUS_CONFIG_DIR" \
         TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 \
         PYTHONPATH="${REPO_ROOT}${SLIM_PLUS_HOME:+:${SLIM_PLUS_HOME}}" \
         "$PLUS_PYTHON" -m slim.evaluation.libero_plus.evaluate \
         --checkpoint "$CHECKPOINT" \
-        --host 127.0.0.1 --port $((BASE_PORT + gpu)) \
+        --host 127.0.0.1 --port $((BASE_PORT + server_gpu)) \
         --task_suite_name "$suite" \
         --task_ids_file "$task_ids_file" \
         --num_trials_per_task 1 --action_chunk_size 8 \
         --resume 1 --save_video 0 \
         --video_out_path "$root/$suite" \
-        >"$root/logs/${suite}_gpu${gpu}.log" 2>&1 &
+        >"$root/logs/${suite}_worker${worker}_gpu${server_gpu}.log" 2>&1 &
       pids+=("$!")
     done
     print_plus_progress "$suite" "$root/$suite" "$count" "$pending_this_run"
