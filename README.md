@@ -106,10 +106,10 @@ python scripts/precompute_language_embeddings.py \
   --output-dir "$SLIM_LANGUAGE_CACHE"
 ```
 
-The default Stage 1 and Stage 2 configs read the original AV1 videos. The
-captured reference Stage 2 run instead used deterministic JPEG frames produced
-from the four `libero_all` datasets. To reproduce that input path, extract them
-once with Pillow JPEG quality 95:
+The canonical Stage 1 config reads the original AV1 videos. The canonical
+Stage 2 config matches the reported run and reads deterministic JPEG frames
+produced from the four `libero_all` datasets. Extract them once with Pillow
+JPEG quality 95:
 
 ```bash
 python scripts/extract_lerobot_frames.py --workers 16 \
@@ -119,9 +119,10 @@ python scripts/extract_lerobot_frames.py --workers 16 \
   "$LIBERO_DATA_ROOT/libero_10_no_noops_1.0.0_lerobot"
 ```
 
-Then use `configs/libero/stage2_policy_h8_40ep_frames.yaml`, or override
-`--data.video_backend=frames`. The Stage 2 configs evaluate four independent
-flow-matching noise/time samples per observation
+Then use `configs/libero/stage2_policy_h8_40ep.yaml`. The explicit
+`configs/libero/stage2_policy_h8_40ep_video.yaml` alternative reads the
+original videos but does not reproduce the reported Stage 2 input path. The
+Stage 2 configs evaluate four independent flow-matching noise/time samples per observation
 (`repeated_diffusion_steps: 4`), as in the reported run.
 
 See [docs/environments.md](docs/environments.md) for exact training,

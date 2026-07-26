@@ -526,22 +526,21 @@ class SLIMTransformer(nn.Module):
         self.state_decoder = MLP(dim, self.hidden_size, self.condition_dim)
 
         self.future_mask_tokens = nn.Embedding(self.num_future_tokens, dim)
+        nn.init.normal_(self.future_mask_tokens.weight, mean=0.0, std=0.02)
+
         self.state_pos_embed = nn.Embedding(
             int(transformer.get("max_state_tokens", 64)), dim
         )
         self.action_pos_embed = nn.Embedding(
             int(transformer.get("max_action_tokens", 64)), dim
         )
+        nn.init.normal_(self.state_pos_embed.weight, mean=0.0, std=0.02)
+        nn.init.normal_(self.action_pos_embed.weight, mean=0.0, std=0.02)
+
         self.action_register_tokens = nn.Embedding(
             self.num_action_register_tokens, dim
         )
-        for embedding in (
-            self.future_mask_tokens,
-            self.state_pos_embed,
-            self.action_pos_embed,
-            self.action_register_tokens,
-        ):
-            nn.init.normal_(embedding.weight, mean=0.0, std=0.02)
+        nn.init.normal_(self.action_register_tokens.weight, mean=0.0, std=0.02)
 
         self.lang_condition_proj = nn.Linear(self.language_embedding_dim, dim)
         self.lang_pos_embed = nn.Embedding(self.max_lang_tokens, dim)

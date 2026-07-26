@@ -15,6 +15,7 @@ PLUS_PYTHON="${SLIM_PLUS_PYTHON:-python}"
 CHECK_INTERVAL="${CHECK_INTERVAL:-60}"
 GPU_STABLE_CHECKS="${GPU_STABLE_CHECKS:-2}"
 SERVER_START_TIMEOUT="${SERVER_START_TIMEOUT:-900}"
+PROGRESS_INTERVAL_SECONDS="${PROGRESS_INTERVAL_SECONDS:-300}"
 EVAL_PHASE="${EVAL_PHASE:-all}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SLIM_LIBERO_HOME="${SLIM_LIBERO_HOME:-}"
@@ -23,6 +24,40 @@ STANDARD_CONFIG_DIR="$OUTPUT_ROOT/.libero_standard"
 PLUS_CONFIG_DIR="$OUTPUT_ROOT/.libero_plus"
 
 cd "$REPO_ROOT"
+
+log() {
+  printf '[%s] %s\n' "$(date -Is)" "$*"
+}
+
+print_plus_progress() {
+  local suite="$1"
+  local root="$2"
+  local total="$3"
+  local pending_this_run="$4"
+  local completed success remaining completion_rate success_rate
+  completed="$(find "$root" -maxdepth 1 -type f \
+    -name "rollout_${suite}_task*_episode*_*.txt" | wc -l | tr -d ' ')"
+  success="$(find "$root" -maxdepth 1 -type f \
+    -name "rollout_${suite}_task*_episode*_success.txt" | wc -l | tr -d ' ')"
+  remaining=$((total - completed))
+  ((remaining < 0)) && remaining=0
+  completion_rate="$(awk -v value="$completed" -v total="$total" \
+    'BEGIN {printf "%.2f", total > 0 ? value * 100 / total : 0}')"
+  success_rate="$(awk -v value="$success" -v total="$completed" \
+    'BEGIN {printf "%.2f", total > 0 ? value * 100 / total : 0}')"
+  log "[progress][$suite] completed=$completed/$total (${completion_rate}%), remaining=$remaining, success=$success, success_rate=${success_rate}%, pending_this_run=$pending_this_run"
+}
+
+monitor_plus_progress() {
+  local suite="$1"
+  local root="$2"
+  local total="$3"
+  local pending_this_run="$4"
+  while true; do
+    sleep "$PROGRESS_INTERVAL_SECONDS"
+    print_plus_progress "$suite" "$root" "$total" "$pending_this_run"
+  done
+}
 
 prepare_libero_config() {
   local config_dir="$1"
@@ -189,6 +224,12 @@ run_plus() {
   for index in "${!suites[@]}"; do
     local suite="${suites[$index]}"
     local count="${counts[$index]}"
+    mkdir -p "$root/$suite"
+    local completed_before pending_this_run
+    completed_before="$(find "$root/$suite" -maxdepth 1 -type f \
+      -name "rollout_${suite}_task*_episode*_*.txt" 2>/dev/null | wc -l | tr -d ' ')"
+    pending_this_run=$((count - completed_before))
+    ((pending_this_run < 0)) && pending_this_run=0
     local pids=()
     for gpu in $(seq 0 7); do
       local start=$((gpu * count / 8))
@@ -210,7 +251,31 @@ run_plus() {
         >"$root/logs/${suite}_gpu${gpu}.log" 2>&1 &
       pids+=("$!")
     done
-    for pid in "${pids[@]}"; do wait "$pid"; done
+    print_plus_progress "$suite" "$root/$suite" "$count" "$pending_this_run"
+    local monitor_pid=""
+    if [[ "$PROGRESS_INTERVAL_SECONDS" -gt 0 ]]; then
+      monitor_plus_progress "$suite" "$root/$suite" "$count" "$pending_this_run" &
+      monitor_pid="$!"
+    fi
+    local wait_status=0
+    set +e
+    for pid in "${pids[@]}"; do
+      wait "$pid"
+      local status="$?"
+      if [[ "$status" -ne 0 && "$wait_status" -eq 0 ]]; then
+        wait_status="$status"
+      fi
+    done
+    set -e
+    if [[ -n "$monitor_pid" ]]; then
+      kill "$monitor_pid" 2>/dev/null || true
+      wait "$monitor_pid" 2>/dev/null || true
+    fi
+    print_plus_progress "$suite" "$root/$suite" "$count" "$pending_this_run"
+    if [[ "$wait_status" -ne 0 ]]; then
+      echo "$suite evaluation failed with status $wait_status" >&2
+      return "$wait_status"
+    fi
   done
   stop_servers
   PYTHONPATH="$REPO_ROOT" "$PLUS_PYTHON" -m slim.evaluation.summarize \

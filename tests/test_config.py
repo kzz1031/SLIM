@@ -35,8 +35,8 @@ def test_ablation_inheritance():
 def test_canonical_stage_specific_data_and_diffusion_settings():
     stage1 = load_config(ROOT / "configs/libero/stage1_idm05_fdm1_h8.yaml")
     stage2 = load_config(ROOT / "configs/libero/stage2_policy_h8_40ep.yaml")
-    stage2_frames = load_config(
-        ROOT / "configs/libero/stage2_policy_h8_40ep_frames.yaml"
+    stage2_video = load_config(
+        ROOT / "configs/libero/stage2_policy_h8_40ep_video.yaml"
     )
 
     assert stage1.model.vision_encoder.vision_condition_mode == "dense_patch"
@@ -44,8 +44,8 @@ def test_canonical_stage_specific_data_and_diffusion_settings():
     assert stage1.model.repeated_diffusion_steps == 1
     assert stage2.model.repeated_diffusion_steps == 4
     assert stage1.data.video_backend == "torchvision_av"
-    assert stage2.data.video_backend == "torchvision_av"
-    assert stage2_frames.data.video_backend == "frames"
+    assert stage2.data.video_backend == "frames"
+    assert stage2_video.data.video_backend == "torchvision_av"
 
 
 def test_explicit_resume_reuses_original_run(tmp_path):
