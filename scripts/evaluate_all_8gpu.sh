@@ -45,6 +45,19 @@ fi
 prepare_libero_config "$STANDARD_CONFIG_DIR" "$SLIM_LIBERO_HOME"
 prepare_libero_config "$PLUS_CONFIG_DIR" "$SLIM_PLUS_HOME"
 
+export MUJOCO_GL="${MUJOCO_GL:-egl}"
+export PYOPENGL_PLATFORM="${PYOPENGL_PLATFORM:-egl}"
+export LD_PRELOAD="${LD_PRELOAD:-/usr/lib/x86_64-linux-gnu/libstdc++.so.6}"
+
+eval_visible_devices() {
+  local gpu="$1"
+  if [[ "$gpu" -eq 0 ]]; then
+    printf "0"
+  else
+    printf "%s,0" "$gpu"
+  fi
+}
+
 wait_for_checkpoint() {
   local previous_size=-1
   while true; do
@@ -144,7 +157,9 @@ run_standard() {
     for gpu in $(seq 0 7); do
       local start=$((gpu * 50 / 8))
       local end=$(((gpu + 1) * 50 / 8 - 1))
-      CUDA_VISIBLE_DEVICES="$gpu" MUJOCO_EGL_DEVICE_ID="$gpu" \
+      local visible_devices
+      visible_devices="$(eval_visible_devices "$gpu")"
+      CUDA_VISIBLE_DEVICES="$visible_devices" MUJOCO_EGL_DEVICE_ID=0 \
         LIBERO_CONFIG_PATH="$STANDARD_CONFIG_DIR" \
         TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 \
         PYTHONPATH="${REPO_ROOT}${SLIM_LIBERO_HOME:+:${SLIM_LIBERO_HOME}}" \
@@ -178,7 +193,9 @@ run_plus() {
     for gpu in $(seq 0 7); do
       local start=$((gpu * count / 8))
       local end=$(((gpu + 1) * count / 8 - 1))
-      CUDA_VISIBLE_DEVICES="$gpu" MUJOCO_EGL_DEVICE_ID="$gpu" \
+      local visible_devices
+      visible_devices="$(eval_visible_devices "$gpu")"
+      CUDA_VISIBLE_DEVICES="$visible_devices" MUJOCO_EGL_DEVICE_ID=0 \
         LIBERO_CONFIG_PATH="$PLUS_CONFIG_DIR" \
         TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 \
         PYTHONPATH="${REPO_ROOT}${SLIM_PLUS_HOME:+:${SLIM_PLUS_HOME}}" \
