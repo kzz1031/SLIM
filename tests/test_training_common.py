@@ -1,9 +1,24 @@
 from types import SimpleNamespace
 
+import torch
+from torch import nn
 from omegaconf import OmegaConf
 
 from slim.training import stage1, stage2
 from slim.training.common import steps_from_epochs
+from slim.training.optimizer import build_parameter_groups
+
+
+class _OptimizerFixture(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.action_model = nn.ModuleDict(
+            {"proj": nn.Linear(4, 4), "norm": nn.LayerNorm(4)}
+        )
+        self.vision_encoder = nn.ModuleDict(
+            {"proj": nn.Linear(4, 4), "norm": nn.LayerNorm(4)}
+        )
+        self.base = nn.Linear(4, 4)
 
 
 def test_training_entries_build_accelerator_from_config(monkeypatch):
@@ -45,3 +60,68 @@ def test_steps_from_epochs_uses_actual_accelerator_accumulation():
 
     assert steps_per_epoch == 16
     assert max_train_steps == 48
+
+
+def test_optimizer_groups_exclude_bias_and_norm_from_weight_decay():
+    model = _OptimizerFixture()
+    cfg = OmegaConf.create(
+        {
+            "training": {
+                "learning_rate": {
+                    "base": 2.5e-5,
+                    "action_model": 1e-4,
+                    "vision_encoder": 1e-5,
+                },
+                "optimizer": {"weight_decay": 0.01},
+            }
+        }
+    )
+
+    groups = build_parameter_groups(model, cfg)
+    assert [group["name"] for group in groups] == [
+        "action_model",
+        "action_model_no_decay",
+        "vision_encoder",
+        "vision_encoder_no_decay",
+        "base",
+        "base_no_decay",
+    ]
+    assert [group["weight_decay"] for group in groups] == [
+        0.01,
+        0.0,
+        0.01,
+        0.0,
+        0.01,
+        0.0,
+    ]
+    assert [group["lr"] for group in groups] == [
+        1e-4,
+        1e-4,
+        1e-5,
+        1e-5,
+        2.5e-5,
+        2.5e-5,
+    ]
+
+    parameter_names = {id(parameter): name for name, parameter in model.named_parameters()}
+    grouped_parameters = [
+        parameter for group in groups for parameter in group["params"]
+    ]
+    assert len(grouped_parameters) == len({id(parameter) for parameter in grouped_parameters})
+    assert {id(parameter) for parameter in grouped_parameters} == set(parameter_names)
+
+    no_decay_names = {
+        parameter_names[id(parameter)]
+        for group in groups
+        if group["weight_decay"] == 0.0
+        for parameter in group["params"]
+    }
+    assert no_decay_names == {
+        "action_model.proj.bias",
+        "action_model.norm.weight",
+        "action_model.norm.bias",
+        "vision_encoder.proj.bias",
+        "vision_encoder.norm.weight",
+        "vision_encoder.norm.bias",
+        "base.bias",
+    }
