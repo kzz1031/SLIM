@@ -48,7 +48,7 @@ class Args:
     resize_w: int = 256
     image_views: str = "dual"  # "single" or "dual"
     state_representation: str = "auto"  # auto, axis_angle, or quaternion
-    send_state: bool = False
+    send_state: bool = True
 
     task_suite_name: str = "libero_goal"
     num_steps_wait: int = 20
@@ -401,7 +401,11 @@ def parse_args() -> Args:
         default="auto",
         choices=["auto", "axis_angle", "quaternion"],
     )
-    parser.add_argument("--send-state", action="store_true")
+    parser.add_argument(
+        "--send-state",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+    )
     parser.add_argument("--task_suite_name", type=str, default="libero_goal")
     parser.add_argument("--num_steps_wait", type=int, default=20)
     parser.add_argument("--num_trials_per_task", type=int, default=50)

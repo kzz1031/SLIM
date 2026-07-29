@@ -233,7 +233,7 @@ run_standard() {
         --host 127.0.0.1 --port $((BASE_PORT + gpu)) \
         --task_suite_name "$suite" --num_trials_per_task 50 \
         --episode_start_idx "$start" --episode_end_idx "$end" \
-        --action_chunk_size 8 --save_video 0 \
+        --action_chunk_size 8 --send-state --save_video 0 \
         --video_out_path "$root/$suite" \
         >"$root/logs/${suite}_gpu${gpu}.log" 2>&1 &
       pids+=("$!")

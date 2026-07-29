@@ -209,9 +209,9 @@ python -m slim.evaluation.libero_plus.evaluate \
   --save_video 0
 ```
 
-The reported standard LIBERO protocol does not send proprioception. The
-reported LIBERO-Plus protocol sends the legacy 7D state; pass
-`--no-send-state` to disable it for an explicit ablation.
+The reported standard LIBERO and LIBERO-Plus protocols send the legacy 7D
+proprioceptive state. Pass `--no-send-state` to either evaluator only for an
+explicit state-ablation run.
 
 For the complete reported protocol, configure the training and evaluation
 Python interpreters and run the 8-GPU launcher:
