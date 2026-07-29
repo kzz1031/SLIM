@@ -16,6 +16,7 @@ CHECK_INTERVAL="${CHECK_INTERVAL:-60}"
 GPU_STABLE_CHECKS="${GPU_STABLE_CHECKS:-2}"
 SERVER_START_TIMEOUT="${SERVER_START_TIMEOUT:-900}"
 PROGRESS_INTERVAL_SECONDS="${PROGRESS_INTERVAL_SECONDS:-300}"
+STANDARD_PROGRESS_INTERVAL_SECONDS="${STANDARD_PROGRESS_INTERVAL_SECONDS:-60}"
 PLUS_PROCESS_COUNT="${PLUS_PROCESS_COUNT:-32}"
 EVAL_PHASE="${EVAL_PHASE:-all}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -29,6 +30,32 @@ ulimit -n 1048576
 
 log() {
   printf '[%s] %s\n' "$(date -Is)" "$*"
+}
+
+print_standard_progress() {
+  local suite="$1"
+  local root="$2"
+  local completed success remaining completion_rate success_rate
+  completed="$(find "$root" -maxdepth 1 -type f \
+    -name "rollout_${suite}_task*_episode*_*.txt" | wc -l | tr -d ' ')"
+  success="$(find "$root" -maxdepth 1 -type f \
+    -name "rollout_${suite}_task*_episode*_success.txt" | wc -l | tr -d ' ')"
+  remaining=$((500 - completed))
+  ((remaining < 0)) && remaining=0
+  completion_rate="$(awk -v value="$completed" \
+    'BEGIN {printf "%.2f", (value * 100 / 500)}')"
+  success_rate="$(awk -v value="$success" -v total="$completed" \
+    'BEGIN {printf "%.2f", (total > 0 ? value * 100 / total : 0)}')"
+  log "[progress][LIBERO][$suite] completed=$completed/500 (${completion_rate}%), remaining=$remaining, success=$success, success_rate=${success_rate}%"
+}
+
+monitor_standard_progress() {
+  local suite="$1"
+  local root="$2"
+  while true; do
+    sleep "$STANDARD_PROGRESS_INTERVAL_SECONDS"
+    print_standard_progress "$suite" "$root"
+  done
 }
 
 print_plus_progress() {
@@ -190,6 +217,7 @@ run_standard() {
   start_servers "$root/logs"
   local suites=(libero_10 libero_spatial libero_object libero_goal)
   for suite in "${suites[@]}"; do
+    mkdir -p "$root/$suite"
     local pids=()
     for gpu in $(seq 0 7); do
       local start=$((gpu * 50 / 8))
@@ -210,7 +238,31 @@ run_standard() {
         >"$root/logs/${suite}_gpu${gpu}.log" 2>&1 &
       pids+=("$!")
     done
-    for pid in "${pids[@]}"; do wait "$pid"; done
+    print_standard_progress "$suite" "$root/$suite"
+    local monitor_pid=""
+    if [[ "$STANDARD_PROGRESS_INTERVAL_SECONDS" -gt 0 ]]; then
+      monitor_standard_progress "$suite" "$root/$suite" &
+      monitor_pid="$!"
+    fi
+    local wait_status=0
+    set +e
+    for pid in "${pids[@]}"; do
+      wait "$pid"
+      local status="$?"
+      if [[ "$status" -ne 0 && "$wait_status" -eq 0 ]]; then
+        wait_status="$status"
+      fi
+    done
+    set -e
+    if [[ -n "$monitor_pid" ]]; then
+      kill "$monitor_pid" 2>/dev/null || true
+      wait "$monitor_pid" 2>/dev/null || true
+    fi
+    print_standard_progress "$suite" "$root/$suite"
+    if [[ "$wait_status" -ne 0 ]]; then
+      echo "$suite evaluation failed with status $wait_status" >&2
+      return "$wait_status"
+    fi
   done
   stop_servers
   PYTHONPATH="$REPO_ROOT" "$LIBERO_PYTHON" -m slim.evaluation.summarize \
