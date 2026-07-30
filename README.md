@@ -56,13 +56,13 @@ the [IPEC-COMMUNITY LIBERO collection](https://huggingface.co/collections/IPEC-C
 It does not use the original LIBERO HDF5 files or a LeRobot v3 conversion.
 Download these five repositories:
 
-| Suite | Hugging Face repository | Episodes | Frames |
-| --- | --- | ---: | ---: |
-| LIBERO-Object | [`IPEC-COMMUNITY/libero_object_no_noops_1.0.0_lerobot`](https://huggingface.co/datasets/IPEC-COMMUNITY/libero_object_no_noops_1.0.0_lerobot) | 454 | 66,984 |
-| LIBERO-Goal | [`IPEC-COMMUNITY/libero_goal_no_noops_1.0.0_lerobot`](https://huggingface.co/datasets/IPEC-COMMUNITY/libero_goal_no_noops_1.0.0_lerobot) | 428 | 52,042 |
-| LIBERO-Spatial | [`IPEC-COMMUNITY/libero_spatial_no_noops_1.0.0_lerobot`](https://huggingface.co/datasets/IPEC-COMMUNITY/libero_spatial_no_noops_1.0.0_lerobot) | 432 | 52,970 |
-| LIBERO-10 | [`IPEC-COMMUNITY/libero_10_no_noops_1.0.0_lerobot`](https://huggingface.co/datasets/IPEC-COMMUNITY/libero_10_no_noops_1.0.0_lerobot) | 379 | 101,469 |
-| LIBERO-90 | [`IPEC-COMMUNITY/libero_90_no_noops_lerobot`](https://huggingface.co/datasets/IPEC-COMMUNITY/libero_90_no_noops_lerobot) | 3,921 | 569,249 |
+| Suite          | Hugging Face repository                                                                                                                         | Episodes |  Frames |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------: | ------: |
+| LIBERO-Object  | [`IPEC-COMMUNITY/libero_object_no_noops_1.0.0_lerobot`](https://huggingface.co/datasets/IPEC-COMMUNITY/libero_object_no_noops_1.0.0_lerobot)   |      454 |  66,984 |
+| LIBERO-Goal    | [`IPEC-COMMUNITY/libero_goal_no_noops_1.0.0_lerobot`](https://huggingface.co/datasets/IPEC-COMMUNITY/libero_goal_no_noops_1.0.0_lerobot)       |      428 |  52,042 |
+| LIBERO-Spatial | [`IPEC-COMMUNITY/libero_spatial_no_noops_1.0.0_lerobot`](https://huggingface.co/datasets/IPEC-COMMUNITY/libero_spatial_no_noops_1.0.0_lerobot) |      432 |  52,970 |
+| LIBERO-10      | [`IPEC-COMMUNITY/libero_10_no_noops_1.0.0_lerobot`](https://huggingface.co/datasets/IPEC-COMMUNITY/libero_10_no_noops_1.0.0_lerobot)           |      379 | 101,469 |
+| LIBERO-90      | [`IPEC-COMMUNITY/libero_90_no_noops_lerobot`](https://huggingface.co/datasets/IPEC-COMMUNITY/libero_90_no_noops_lerobot)                       |    3,921 | 569,249 |
 
 With `huggingface_hub` installed, the following downloads each repository into
 the directory name expected by the configs:
@@ -123,21 +123,78 @@ The explicit `stage1_idm025_fdm1_h8_video.yaml` and
 The Stage 2 configs evaluate four independent flow-matching noise/time samples
 per observation (`repeated_diffusion_steps: 4`), as in the reported run.
 
+### CALVIN training data
+
+CALVIN training uses the same Python 3.12 environment as LIBERO and adds no
+simulator dependencies to `requirements.txt`. The Stage 1 and Stage 2 configs
+both consume the language-windowed ABC-D LeRobot dataset:
+
+The dataset uses 7D relative actions, 15D robot state, two cameras named
+`observation.images.rgb_static` and `observation.images.rgb_gripper`, and an
+action horizon of 12. Set:
+
+```bash
+export CALVIN_LANG_DATASET=/path/to/calvin_ABC_D_lerobot
+```
+
+The frame-backed configs expect JPEGs under each dataset's `frames/` directory.
+Set `SLIM_LANGUAGE_CACHE` to a directory containing the corresponding
+`*_t5small_lang_emb.npy` and `.index.json` files, or leave it unset to encode
+language online.
+
 See [docs/environments.md](docs/environments.md) for exact training,
-LIBERO, and LIBERO-Plus environments.
+LIBERO, LIBERO-Plus, and CALVIN environments.
 
-SLIM uses three separate environments:
+SLIM uses four separate environments:
 
-| Purpose | Python | Simulator |
-| --- | --- | --- |
-| Training and policy serving | 3.12.9 | None |
-| Standard LIBERO evaluation | 3.11.8 | LIBERO at `8f1084e`, MuJoCo 3.3.2 |
-| LIBERO-Plus evaluation | 3.11.8 | LIBERO-Plus at `4976dc3`, MuJoCo 3.3.2 |
+| Purpose                     | Python | Simulator                               |
+| --------------------------- | ------ | --------------------------------------- |
+| Training and policy serving | 3.12.9 | None                                    |
+| Standard LIBERO evaluation  | 3.11.8 | LIBERO at`8f1084e`, MuJoCo 3.3.2      |
+| LIBERO-Plus evaluation      | 3.11.8 | LIBERO-Plus at`4976dc3`, MuJoCo 3.3.2 |
+| CALVIN evaluation           | 3.8    | CALVIN/PyBullet                         |
 
 Do not install LIBERO and LIBERO-Plus into the same environment because both
 provide a package named `libero`.
 
+### CALVIN simulator environment
+
+The official CALVIN stack requires legacy Torch and Hydra releases that
+conflict with SLIM training. Install it in a dedicated Python 3.8 environment;
+`requirements-calvin.txt` records the versions verified with this repository.
+
+```bash
+conda create -n slim-calvin python=3.8
+conda activate slim-calvin
+python -m pip install setuptools==57.5.0 wheel==0.44.0
+python -m pip install -r requirements-calvin.txt
+
+git clone --recurse-submodules https://github.com/mees/calvin.git
+export CALVIN_ROOT=/path/to/calvin
+python -m pip install -e "$CALVIN_ROOT/calvin_env/tacto" --no-deps
+python -m pip install -e "$CALVIN_ROOT/calvin_env" --no-deps
+python -m pip install -e "$CALVIN_ROOT/calvin_models" --no-deps
+```
+
+Do not install the `slim-policy` package into this Python 3.8 environment,
+because its training dependencies require Python 3.11 or newer. The CALVIN
+client imports this checkout through `PYTHONPATH` and communicates with the
+Python 3.12 policy server over WebSocket.
+
+On the shared development machine, the verified environment and checkout can
+be reused without downloading or installing anything:
+
+```bash
+export SLIM_CALVIN_PYTHON=/share/project/tzh/miniconda3/envs/calvin_venv/bin/python
+export CALVIN_ROOT=/share/project/tzh/calvin
+export CALVIN_LANG_DATASET=/share/project/tzh/LIM-root/data/calvin_ABC_D_lerobot
+export SLIM_LANGUAGE_CACHE=/share/project/tzh/LIM-root/cache/lang_emb
+"$SLIM_CALVIN_PYTHON" -m pip check
+```
+
 ## Training
+
+### LIBERO
 
 Stage 1:
 
@@ -168,6 +225,36 @@ directory. Set `--run.timestamp=false --run.name=<existing-run>` when using
 automatic resume. Configuration values can be overridden with dotted CLI
 arguments, for example `--training.max_epochs=5`.
 
+### CALVIN
+
+Stage 1 uses language-windowed trajectories with IDM:FDM = 0.125:1:
+
+```bash
+torchrun --standalone --nproc-per-node=8 \
+  -m slim.training.stage1 \
+  --config configs/calvin/stage1_idm0125_fdm1.yaml
+```
+
+Stage 2 uses language-windowed trajectories:
+
+```bash
+torchrun --standalone --nproc-per-node=8 \
+  -m slim.training.stage2 \
+  --config configs/calvin/stage2_policy_40ep.yaml \
+  --init-checkpoint checkpoints/stage1/<run>/checkpoints/epoch_3_pytorch_model.pt
+```
+
+To run both stages as one fault-propagating pipeline, with Stage 2 starting
+only after the expected Stage 1 checkpoint exists:
+
+```bash
+bash scripts/train_calvin_pipeline.sh
+```
+
+The pipeline writes `stage1.log`, `stage2.log`, `pipeline.pid`, and resolved
+run paths under `logs/calvin_pipeline/<pipeline-id>/`. It uses all eight GPUs
+by default; set `NPROC_PER_NODE` and `CUDA_VISIBLE_DEVICES` to override this.
+
 ## Serving
 
 ```bash
@@ -181,6 +268,8 @@ The WebSocket API accepts a batch under `examples` and returns normalized
 action chunks.
 
 ## Evaluation
+
+### LIBERO and LIBERO-Plus
 
 Install the two environments described in
 [docs/environments.md](docs/environments.md). The following command is a
@@ -248,6 +337,57 @@ To rerun only one phase, prefix the command with `EVAL_PHASE=standard` or
 `EVAL_PHASE=plus`. The launcher gives standard LIBERO and LIBERO-Plus separate
 configuration directories, preventing their identically named `libero`
 packages from sharing benchmark paths.
+
+### CALVIN
+
+Start the policy server in the SLIM training environment:
+
+```bash
+python -m slim.serving.server \
+  --checkpoint /path/to/epoch_40_pytorch_model.pt \
+  --port 10093 \
+  --bf16
+```
+
+Then run the simulator client in the dedicated CALVIN environment. The default
+protocol evaluates 1,000 five-instruction sequences and reports success rates
+at lengths 1 through 5 plus average completed sequence length:
+
+```bash
+export PYTHONPATH=/path/to/SLIM
+export PYOPENGL_PLATFORM=egl
+
+"$SLIM_CALVIN_PYTHON" -m slim.evaluation.calvin.evaluate \
+  --dataset-path "$CALVIN_ROOT/dataset/task_ABC_D" \
+  --action-stats /path/to/stage2/run/action_stats_calvin_ABC_D_lerobot.json \
+  --dataset-name calvin_ABC_D_lerobot \
+  --action-horizon 12 \
+  --exec-stride 12 \
+  --host 127.0.0.1 \
+  --port 10093 \
+  --output-dir evaluation_outputs/calvin
+```
+
+The client writes `summary.json` with `SR@1` through `SR@5`, per-sequence
+results, and `avg_length`.
+
+To evaluate every fifth Stage 2 checkpoint on the full 1,000-sequence
+benchmark, including checkpoints that have not been produced yet, run:
+
+```bash
+PIPELINE_PID_FILE=logs/calvin_pipeline/<pipeline-id>/pipeline.pid \
+  bash scripts/watch_calvin_eval_5ep.sh \
+  checkpoints/stage2/<run>
+```
+
+The watcher evaluates epochs 5 through 40 in order. It uses one policy server
+and 24 CPU simulator workers by default, waits for each checkpoint file to
+reach a stable size, retries failed evaluations, and skips epochs whose
+complete `summary.json` already exists. Results are written under
+`evaluation_outputs/calvin_5ep/<run>/`, with one directory per epoch and an
+aggregate `summary.tsv`. `NUM_WORKERS`, `NUM_SEQUENCES`, `SERVER_GPU`,
+`EXEC_STRIDE`, `EPOCHS`, and `OUTPUT_ROOT` are available as environment
+overrides.
 
 ## Reproducibility
 

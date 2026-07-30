@@ -145,3 +145,58 @@ assert torch.__version__.startswith("2.7.1")
 print("evaluation environment is ready")
 PY
 ```
+
+## CALVIN
+
+CALVIN evaluation runs in a separate Python 3.8 environment. Do not install
+its legacy Torch 1.13 and Hydra 1.1 dependencies into the SLIM training
+environment.
+
+```bash
+conda create -n slim-calvin python=3.8
+conda activate slim-calvin
+python -m pip install setuptools==57.5.0 wheel==0.44.0
+python -m pip install -r requirements-calvin.txt
+
+git clone --recurse-submodules https://github.com/mees/calvin.git
+export CALVIN_ROOT=/path/to/calvin
+python -m pip install -e "$CALVIN_ROOT/calvin_env/tacto" --no-deps
+python -m pip install -e "$CALVIN_ROOT/calvin_env" --no-deps
+python -m pip install -e "$CALVIN_ROOT/calvin_models" --no-deps
+```
+
+The policy remains in the Python 3.12 SLIM environment. The Python 3.8
+simulator imports only the CALVIN evaluation client from this checkout through
+`PYTHONPATH` and queries the policy server over WebSocket.
+
+The shared development machine already has a verified environment:
+
+```bash
+export SLIM_CALVIN_PYTHON=/share/project/tzh/miniconda3/envs/calvin_venv/bin/python
+export CALVIN_ROOT=/share/project/tzh/calvin
+export CALVIN_LANG_DATASET=/share/project/tzh/LIM-root/data/calvin_ABC_D_lerobot
+export SLIM_LANGUAGE_CACHE=/share/project/tzh/LIM-root/cache/lang_emb
+export PYTHONPATH=/share/project/tzh/SLIM
+```
+
+Verify it with:
+
+```bash
+"$SLIM_CALVIN_PYTHON" -m pip check
+"$SLIM_CALVIN_PYTHON" - <<'PY'
+import calvin_agent
+import calvin_env
+import hydra
+import msgpack
+import numpy
+import pybullet
+import torch
+import websockets
+
+assert torch.__version__.startswith("1.13.1")
+assert hydra.__version__ == "1.1.1"
+assert numpy.__version__ == "1.24.4"
+assert websockets.__version__ == "13.1"
+print("CALVIN evaluation environment is ready")
+PY
+```
