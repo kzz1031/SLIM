@@ -10,10 +10,20 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = {file = "LICENSE"}
 authors = [{name = "SLIM Authors"}]
+keywords = ["robot-learning", "robot-manipulation", "flow-matching", "self-supervised-learning"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 dependencies = [
   "accelerate==1.6.0",
   "av==16.0.1",
   "deepspeed==0.16.6",
+  "msgpack==1.1.1",
   "numpy==2.2.4",
   "omegaconf==2.3.0",
   "pillow==12.2.0",
@@ -28,6 +38,10 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest==8.3.5", "ruff==0.11.10"]
+
+[project.urls]
+Repository = "https://github.com/kzz1031/SLIM"
+Issues = "https://github.com/kzz1031/SLIM/issues"
 
 [tool.setuptools.packages.find]
 include = ["slim*"]

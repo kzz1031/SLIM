@@ -1,5 +1,3 @@
-# Ported from:
-# /share/project/tzh/LIM-root/configs/calvin_ABC_D_xmot_pretrain_idm0.125_fdm1.yaml
 # Stage 1 uses the language-windowed CALVIN ABC-D dataset.
 
 seed: 42
@@ -51,6 +49,7 @@ model:
     future_loss_type: norm_l1
 
 data:
+  action_key: ${oc.env:CALVIN_ACTION_KEY,action.rel}
   sources:
     - root_dir: ${oc.env:CALVIN_LANG_DATASET}
       data_mix: null
@@ -98,5 +97,5 @@ training:
 
 logging:
   trackers: [jsonl, wandb]
-  project: calvin_xmot_jepa
-  entity: kzz-fudan-university
+  project: slim-calvin
+  entity: null

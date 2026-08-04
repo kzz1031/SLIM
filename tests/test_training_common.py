@@ -1,5 +1,6 @@
 from types import SimpleNamespace
 
+import pytest
 import torch
 from torch import nn
 from omegaconf import OmegaConf
@@ -19,6 +20,13 @@ class _OptimizerFixture(nn.Module):
             {"proj": nn.Linear(4, 4), "norm": nn.LayerNorm(4)}
         )
         self.base = nn.Linear(4, 4)
+
+
+class _CheckpointFixture(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.proj = nn.Linear(2, 2)
+        self.ema_enabled = False
 
 
 def test_training_entries_build_accelerator_from_config(monkeypatch):
@@ -125,3 +133,32 @@ def test_optimizer_groups_exclude_bias_and_norm_from_weight_decay():
         "vision_encoder.norm.bias",
         "base.bias",
     }
+
+
+def test_stage2_checkpoint_loader_only_skips_declared_prefixes(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        stage2,
+        "logger",
+        SimpleNamespace(info=lambda *args, **kwargs: None),
+    )
+    model = _CheckpointFixture()
+    checkpoint = dict(model.state_dict())
+    checkpoint["ema_vision_encoder.weight"] = torch.ones(2, 2)
+    checkpoint["_ema_fp32_0"] = torch.ones(2, 2)
+    checkpoint_path = tmp_path / "stage1.pt"
+    torch.save(checkpoint, checkpoint_path)
+
+    stage2._load_initial_weights(
+        model,
+        str(checkpoint_path),
+        skip_prefixes=("ema_vision_encoder.", "_ema_fp32_"),
+    )
+
+    checkpoint["unexpected.weight"] = torch.ones(2, 2)
+    torch.save(checkpoint, checkpoint_path)
+    with pytest.raises(RuntimeError, match="unexpected.weight"):
+        stage2._load_initial_weights(
+            model,
+            str(checkpoint_path),
+            skip_prefixes=("ema_vision_encoder.", "_ema_fp32_"),
+        )

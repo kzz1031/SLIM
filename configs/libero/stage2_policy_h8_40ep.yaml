@@ -1,5 +1,9 @@
 seed: 42
 
+resume_skip_prefixes:
+  - ema_vision_encoder.
+  - _ema_fp32_
+
 run:
   name: libero_all_stage2_policy_h8_40ep
   root: checkpoints/stage2
@@ -17,7 +21,7 @@ model:
     image_augment:
       enabled: false
   ema:
-    enabled: true
+    enabled: false
     momentum: 0.999
   action_dim: 7
   state_dim: 7

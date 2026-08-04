@@ -2,14 +2,17 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DEFAULT_RUN="$ROOT/checkpoints/stage2/calvin_abc_d_stage2_policy_40ep_20260729_165617"
-RUN_DIR="$(realpath -m "${1:-$DEFAULT_RUN}")"
+if [[ $# -lt 1 ]]; then
+  printf 'Usage: %s STAGE2_RUN_DIR\n' "$0" >&2
+  exit 2
+fi
+RUN_DIR="$(realpath -m "$1")"
 CHECKPOINT_DIR="$RUN_DIR/checkpoints"
 RUN_NAME="$(basename "$RUN_DIR")"
 
 TRAIN_PYTHON="${SLIM_TRAIN_PYTHON:-$ROOT/.venv/bin/python}"
-CALVIN_PYTHON="${SLIM_CALVIN_PYTHON:-/share/project/tzh/miniconda3/envs/calvin_venv/bin/python}"
-CALVIN_ROOT="${CALVIN_ROOT:-/share/project/tzh/calvin}"
+CALVIN_PYTHON="${SLIM_CALVIN_PYTHON:?Set SLIM_CALVIN_PYTHON to the CALVIN Python executable}"
+CALVIN_ROOT="${CALVIN_ROOT:?Set CALVIN_ROOT to the CALVIN checkout}"
 CALVIN_DATASET="${CALVIN_DATASET:-$CALVIN_ROOT/dataset/task_ABC_D}"
 ACTION_STATS="${ACTION_STATS:-$RUN_DIR/action_stats_calvin_ABC_D_lerobot.json}"
 OUTPUT_ROOT="${OUTPUT_ROOT:-$ROOT/evaluation_outputs/calvin_5ep/$RUN_NAME}"
@@ -27,11 +30,11 @@ MAX_EVAL_ATTEMPTS="${MAX_EVAL_ATTEMPTS:-3}"
 RETRY_SECONDS="${RETRY_SECONDS:-60}"
 EPOCHS=( ${EPOCHS:-5 10 15 20 25 30 35 40} )
 
-export DINOV2_MODEL_DIR="${DINOV2_MODEL_DIR:-/share/project/wjk/model/dinov2-vitb14}"
-export T5_MODEL_DIR="${T5_MODEL_DIR:-/share/project/wjk/model/t5-small}"
-export TORCH_HOME="${TORCH_HOME:-/share/project/tzh/.cache/torch}"
-export CALVIN_LANG_DATASET="${CALVIN_LANG_DATASET:-/share/project/tzh/LIM-root/data/calvin_ABC_D_lerobot}"
-export SLIM_LANGUAGE_CACHE="${SLIM_LANGUAGE_CACHE:-/share/project/tzh/LIM-root/cache/lang_emb}"
+: "${DINOV2_MODEL_DIR:?Set DINOV2_MODEL_DIR to the local DINOv2 model directory}"
+: "${T5_MODEL_DIR:?Set T5_MODEL_DIR to the local T5 model directory}"
+: "${CALVIN_LANG_DATASET:?Set CALVIN_LANG_DATASET to the CALVIN LeRobot dataset}"
+export DINOV2_MODEL_DIR T5_MODEL_DIR CALVIN_LANG_DATASET
+export TORCH_HOME="${TORCH_HOME:-$HOME/.cache/torch}"
 export SLIM_CACHE_DIR="${SLIM_CACHE_DIR:-$ROOT/.cache/slim}"
 export PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}"
 export PYOPENGL_PLATFORM="${PYOPENGL_PLATFORM:-egl}"

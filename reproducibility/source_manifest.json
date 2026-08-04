@@ -22,7 +22,7 @@
     "LIM/evaluation/LIBERO/model2libero_interface.py": "4aeb7c3ce3ecc09df0d5112ec31f839f73af548750d1fb46cfd94435b9fab88a",
     "LIM/evaluation/LIBERO_PLUS/eval_libero_plus.py": "3120266a13094f7dde5383d0cd5678bac93bd2efa4edea50fbad2ceb4551932b"
   },
-  "canonical_config_sha256": {
+  "migration_reference_config_sha256": {
     "LIM/configs/xmot_jepa/2026-07-21/pretrain_all90_h8_3ep_seed42_idm05_fdm1.yaml": "ba26e55f956bd338f14da4341829e1b8be2785c310ca71b7c9de7a95499f7012",
     "LIM/configs/xmot_jepa/2026-07-21/post_all90_noaux_h8_40ep_seed42_idm05_fdm1.yaml": "74c294186b6743e99018fb2772f2eb837fa96b8178ab387df5b36b3d570a0c04"
   },
@@ -30,7 +30,7 @@
     "dinov2_source_tree": "949c3df7acb4b4dd097b6d4c7de228d058f1fded32584d397d0848fb2ab815e2",
     "dinov2_vitb14_pretrain.pth": "0b8b82f85de91b424aded121c7e1dcc2b7bc6d0adeea651bf73a13307fad8c73",
     "t5-small/model.safetensors": "bd944e5f1b3ad9b70dd9d00010a517059e19265671076b8b0a4a58d9491842bc",
-    "canonical_stage2_checkpoint": "3cb6e964a82ce3db44b56ecc2f4b8d25d6ac4c2fa110b200916306a583b09c32"
+    "migration_reference_stage2_checkpoint": "3cb6e964a82ce3db44b56ecc2f4b8d25d6ac4c2fa110b200916306a583b09c32"
   },
   "training_environment": {
     "python": "3.12.9",
@@ -59,7 +59,7 @@
     "libero_commit": "8f1084e3132a39270c3a13ebe37270a43ece2a01",
     "libero_plus_commit": "4976dc30028e805ff8094b55501d532c48fec182"
   },
-  "expected_results": {
+  "migration_reference_results": {
     "libero_success_rate": 0.9785,
     "libero_tolerance": 0.005,
     "libero_plus_success_rate": 0.7582,

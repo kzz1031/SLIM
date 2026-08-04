@@ -169,15 +169,21 @@ The policy remains in the Python 3.12 SLIM environment. The Python 3.8
 simulator imports only the CALVIN evaluation client from this checkout through
 `PYTHONPATH` and queries the policy server over WebSocket.
 
-The shared development machine already has a verified environment:
+Configure the simulator environment and SLIM checkout explicitly:
 
 ```bash
-export SLIM_CALVIN_PYTHON=/share/project/tzh/miniconda3/envs/calvin_venv/bin/python
-export CALVIN_ROOT=/share/project/tzh/calvin
-export CALVIN_LANG_DATASET=/share/project/tzh/LIM-root/data/calvin_ABC_D_lerobot
-export SLIM_LANGUAGE_CACHE=/share/project/tzh/LIM-root/cache/lang_emb
-export PYTHONPATH=/share/project/tzh/SLIM
+export SLIM_CALVIN_PYTHON=/path/to/slim-calvin/bin/python
+export CALVIN_ROOT=/path/to/calvin
+export CALVIN_LANG_DATASET=/path/to/calvin_ABC_D_lerobot
+export PYTHONPATH=/path/to/SLIM
 ```
+
+The public `lewislf/calvin-abc-lerobot-depth` dataset is a file-sharded
+LeRobot v3 dataset. Set `CALVIN_VIDEO_BACKEND=torchvision_av` to consume its
+videos directly with `scripts/train_calvin_pipeline.sh`. Its relative action
+is stored in `action.rel`, not `action`; the pipeline detects this from
+`meta/info.json`. Set `CALVIN_ACTION_KEY` only to override that detection.
+Use `frames` only when the dataset root already contains extracted JPEGs.
 
 Verify it with:
 

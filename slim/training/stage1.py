@@ -107,13 +107,21 @@ def _load_initial_weights(
     if unexpected:
         raise RuntimeError(f"[init_checkpoint] unexpected keys: {unexpected}")
     required_missing = [
-        key for key in missing if not key.endswith(".mask_token")
+        key
+        for key in missing
+        if not key.endswith(".mask_token")
+        and not (skip_prefixes and key.startswith(skip_prefixes))
     ]
-    if init_mode == "slim_policy" and not skip_prefixes:
-        if dropped_keys or required_missing:
+    unexpected_dropped = [
+        key
+        for key in dropped_keys
+        if not (skip_prefixes and key.startswith(skip_prefixes))
+    ]
+    if init_mode == "slim_policy":
+        if unexpected_dropped or required_missing:
             raise RuntimeError(
                 "Strict Stage initialization failed: "
-                f"dropped={dropped_keys}, missing={required_missing}"
+                f"dropped={unexpected_dropped}, missing={required_missing}"
             )
     logger.info(
         f"[init_checkpoint] loaded={len(filtered)} dropped={len(dropped_keys)} "
