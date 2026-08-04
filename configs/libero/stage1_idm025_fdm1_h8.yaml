@@ -67,7 +67,7 @@ data:
   prefetch_factor: 2
   persistent_workers: true
   dataloader_timeout_s: 300
-  video_backend: frames
+  video_backend: torchvision_av
 
 training:
   stage: 1

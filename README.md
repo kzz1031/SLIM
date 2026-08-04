@@ -106,8 +106,12 @@ python scripts/precompute_language_embeddings.py \
   --output-dir "$SLIM_LANGUAGE_CACHE"
 ```
 
-The canonical Stage 1 and Stage 2 configs read deterministic JPEG frames.
-Extract them once from all five datasets with Pillow JPEG quality 95:
+The canonical Stage 1 and Stage 2 configs decode the original LeRobot videos
+with TorchVision's PyAV backend (`video_backend: torchvision_av`). No frame
+extraction is required for the default recipe.
+
+For experiments that explicitly use the frame-backed configs, extract JPEG
+frames once from all five datasets with Pillow JPEG quality 95:
 
 ```bash
 python scripts/extract_lerobot_frames.py --workers 16 \
@@ -118,8 +122,10 @@ python scripts/extract_lerobot_frames.py --workers 16 \
   "$LIBERO_DATA_ROOT/libero_90_no_noops_lerobot"
 ```
 
-The explicit `stage1_idm025_fdm1_h8_video.yaml` and
-`stage2_policy_h8_40ep_video.yaml` alternatives read the original videos.
+The explicit `stage1_idm025_fdm1_h8_frames.yaml` and
+`stage2_policy_h8_40ep_frames.yaml` alternatives read the extracted JPEGs.
+The `*_video.yaml` aliases remain available for compatibility with existing
+launch commands.
 The Stage 2 configs evaluate four independent flow-matching noise/time samples
 per observation (`repeated_diffusion_steps: 4`), as in the reported run.
 
