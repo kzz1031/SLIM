@@ -93,5 +93,5 @@ frame backend is retained for parity with the original per-episode conversion.
 
 SLIM uses DINOv2-B/14 and T5-small. Keep both assets local and point
 `DINOV2_MODEL_DIR` and `T5_MODEL_DIR` to them. The source-tree and weight hashes
-used during migration are recorded in
-[`reproducibility/source_manifest.json`](../reproducibility/source_manifest.json).
+used by the canonical recipe are recorded in
+[`reproducibility/canonical_recipe.json`](../reproducibility/canonical_recipe.json).

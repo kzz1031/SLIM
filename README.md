@@ -220,15 +220,17 @@ bash scripts/watch_calvin_eval_5ep.sh checkpoints/stage2/<run>
 
 ## Reproducibility
 
-`scripts/validate_parity.py` compares this package with the historical source
-checkout for dataset samples, model keys, latent tensors, losses, and action
-predictions. FP32 and BF16 tolerances are `1e-6` and `1e-3`.
+The public reproducibility record is in
+[`reproducibility/README.md`](reproducibility/README.md). Its machine-readable
+companion, [`canonical_recipe.json`](reproducibility/canonical_recipe.json),
+pins the implementation revision, canonical configuration hashes, datasets,
+model assets, training topology, environments, evaluation protocol, and
+reference results.
 
-`reproducibility/source_manifest.json` records the migration source revision,
-runtime hashes, environment versions, and historical reference checkpoint. It
-is a migration record, not the definition of the current default recipe.
-Historical checkpoints are loaded through `slim.compat.legacy`; unsupported
-experimental auxiliary heads fail strict loading.
+The configurations under [`configs/libero/ablations`](configs/libero/ablations/README.md)
+are published for controlled comparisons but are not part of the canonical
+recipe. Historical checkpoints remain loadable through `slim.compat.legacy`;
+unsupported experimental auxiliary heads fail strict loading.
 
 ## License
 

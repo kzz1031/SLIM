@@ -19,7 +19,7 @@ Clone the official DINOv2 repository under
 `${TORCH_HOME}/hub/facebookresearch_dinov2_main`, then place
 `dinov2_vitb14_pretrain.pth` in `${DINOV2_MODEL_DIR}`. The exact source-tree
 and weight hashes used for the reported runs are recorded in
-`reproducibility/source_manifest.json`.
+`reproducibility/canonical_recipe.json`.
 
 ## LIBERO
 
