@@ -11,13 +11,26 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Iterable
 
-DEFAULT_CLASSIFICATION = Path(
-    os.environ.get(
-        "LIBERO_PLUS_CLASSIFICATION",
-        "libero/libero/benchmark/task_classification.json",
-    )
-)
+
+
+def default_classification_path() -> Path:
+    explicit = os.environ.get("LIBERO_PLUS_CLASSIFICATION")
+    if explicit:
+        return Path(explicit)
+    libero_plus_home = os.environ.get("SLIM_PLUS_HOME")
+    if libero_plus_home:
+        return Path(libero_plus_home) / "libero/libero/benchmark/task_classification.json"
+    return Path("libero/libero/benchmark/task_classification.json")
+
+
+DEFAULT_CLASSIFICATION = default_classification_path()
 DEFAULT_SUITES = ("libero_10", "libero_spatial", "libero_object", "libero_goal")
+EXPECTED_ROLLOUTS = {
+    "libero_10": 2519,
+    "libero_spatial": 2402,
+    "libero_object": 2518,
+    "libero_goal": 2591,
+}
 LEADERBOARD_COLUMNS = (
     ("Camera", "Camera Viewpoints"),
     ("Robot", "Robot Initial States"),
@@ -148,7 +161,11 @@ def leaderboard_rate(counts: dict[str, tuple[int, int]], category: str) -> str:
     return f"{100.0 * success / total:.2f}"
 
 
-def render_summary(rows: list[dict], model_name: str = "model") -> str:
+def render_summary(
+    rows: list[dict],
+    model_name: str = "model",
+    expected_rollouts: int | None = None,
+) -> str:
     lines: list[str] = []
 
     def add_table(title: str, counts: dict[str, tuple[int, int]]) -> None:
@@ -166,6 +183,10 @@ def render_summary(rows: list[dict], model_name: str = "model") -> str:
 
     total = len(rows)
     success = sum(int(row["success"]) for row in rows)
+    expected = expected_rollouts if expected_rollouts is not None else sum(EXPECTED_ROLLOUTS.values())
+    lines.append("LIBERO-Plus evaluation summary (from episode markers)")
+    lines.append(f"model: {model_name}")
+    lines.append(f"coverage: {total}/{expected} ({100.0 * total / expected:.2f}%)")
     lines.append(f"rollouts: {format_rate(success, total)}")
     add_table("By suite", aggregate(rows, "suite"))
     category_counts = aggregate(rows, "category")
@@ -186,7 +207,8 @@ def main() -> None:
     classification = load_classification(args.classification)
     rows = scan_rollouts(args.results_root, set(args.suites), classification)
     model_name = args.model_name or (args.results_root[0].name if args.results_root else "model")
-    summary = render_summary(rows, model_name=model_name)
+    expected_rollouts = sum(EXPECTED_ROLLOUTS[suite] for suite in args.suites)
+    summary = render_summary(rows, model_name=model_name, expected_rollouts=expected_rollouts)
     print(summary, end="")
     if args.output is not None:
         args.output.parent.mkdir(parents=True, exist_ok=True)

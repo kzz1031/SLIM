@@ -88,6 +88,18 @@ monitor_plus_progress() {
   done
 }
 
+write_plus_suite_summary() {
+  local suite="$1"
+  local root="$2"
+  PYTHONPATH="$REPO_ROOT" "$PLUS_PYTHON" -m slim.evaluation.libero_plus.analyze \
+    --results-root "$root" \
+    --classification "$PLUS_CLASSIFICATION" \
+    --suites "$suite" \
+    --model-name "$EVAL_MODEL_NAME" \
+    --output "$root/summary_metrics.txt" \
+    --csv "$root/rollouts.csv"
+}
+
 prepare_libero_config() {
   local config_dir="$1"
   local checkout="$2"
@@ -108,6 +120,8 @@ if [[ -z "$SLIM_LIBERO_HOME" || -z "$SLIM_PLUS_HOME" ]]; then
 fi
 prepare_libero_config "$STANDARD_CONFIG_DIR" "$SLIM_LIBERO_HOME"
 prepare_libero_config "$PLUS_CONFIG_DIR" "$SLIM_PLUS_HOME"
+PLUS_CLASSIFICATION="${LIBERO_PLUS_CLASSIFICATION:-$SLIM_PLUS_HOME/libero/libero/benchmark/task_classification.json}"
+EVAL_MODEL_NAME="$(basename "$(dirname "$(dirname "$CHECKPOINT")")")_$(basename "$CHECKPOINT")"
 
 export MUJOCO_GL="${MUJOCO_GL:-egl}"
 export PYOPENGL_PLATFORM="${PYOPENGL_PLATFORM:-egl}"
@@ -270,6 +284,10 @@ run_standard() {
 }
 
 run_plus() {
+  if [[ ! -f "$PLUS_CLASSIFICATION" ]]; then
+    echo "Missing LIBERO-Plus task classification: $PLUS_CLASSIFICATION" >&2
+    return 1
+  fi
   local root="$OUTPUT_ROOT/libero_plus"
   mkdir -p "$root/logs"
   start_servers "$root/logs"
@@ -293,6 +311,7 @@ run_plus() {
     pending_this_run="$(wc -l <"$pending_file" | tr -d ' ')"
     if [[ "$pending_this_run" -eq 0 ]]; then
       print_plus_progress "$suite" "$root/$suite" "$count" 0
+      write_plus_suite_summary "$suite" "$root/$suite"
       continue
     fi
 
@@ -344,14 +363,19 @@ run_plus() {
       wait "$monitor_pid" 2>/dev/null || true
     fi
     print_plus_progress "$suite" "$root/$suite" "$count" "$pending_this_run"
+    write_plus_suite_summary "$suite" "$root/$suite"
     if [[ "$wait_status" -ne 0 ]]; then
       echo "$suite evaluation failed with status $wait_status" >&2
       return "$wait_status"
     fi
   done
   stop_servers
-  PYTHONPATH="$REPO_ROOT" "$PLUS_PYTHON" -m slim.evaluation.summarize \
-    "$root" --output "$root/summary.txt"
+  PYTHONPATH="$REPO_ROOT" "$PLUS_PYTHON" -m slim.evaluation.libero_plus.analyze \
+    --results-root "$root" \
+    --classification "$PLUS_CLASSIFICATION" \
+    --model-name "$EVAL_MODEL_NAME" \
+    --output "$root/summary.txt" \
+    --csv "$root/rollouts.csv"
 }
 
 wait_for_checkpoint
