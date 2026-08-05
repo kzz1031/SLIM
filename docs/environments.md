@@ -29,7 +29,7 @@ Use a separate Python 3.11.8 environment:
 python3.11 -m venv .venv-libero
 source .venv-libero/bin/activate
 python -m pip install --upgrade pip
-pip install -r requirements-eval.txt
+pip install -r requirements-libero.txt
 git clone https://github.com/Lifelong-Robot-Learning/LIBERO.git
 cd LIBERO
 git checkout 8f1084e3132a39270c3a13ebe37270a43ece2a01
@@ -38,7 +38,7 @@ cd /path/to/SLIM
 pip install -e . --no-deps
 ```
 
-`requirements-eval.txt` pins the reported environment, including Python-side
+`requirements-libero.txt` pins the reported environment, including Python-side
 packages for PyTorch 2.7.1 with CUDA 12.6, MuJoCo 3.3.2, robosuite 1.4.0, and
 NumPy 1.26.4. Installing LIBERO with `--no-deps` prevents its package metadata
 from replacing these versions.
@@ -84,7 +84,7 @@ The 8-GPU launcher sets this variable automatically.
 
 ## LIBERO-Plus
 
-Create another Python 3.11.8 environment from `requirements-eval.txt`, install
+Create another Python 3.11.8 environment from `requirements-libero.txt`, install
 LIBERO-Plus at revision
 `4976dc30028e805ff8094b55501d532c48fec182`, and apply:
 
@@ -92,7 +92,7 @@ LIBERO-Plus at revision
 python3.11 -m venv .venv-libero-plus
 source .venv-libero-plus/bin/activate
 python -m pip install --upgrade pip
-pip install -r requirements-eval.txt
+pip install -r requirements-libero.txt
 git clone https://github.com/sylvestf/LIBERO-plus.git
 cd LIBERO-plus
 git checkout 4976dc30028e805ff8094b55501d532c48fec182
