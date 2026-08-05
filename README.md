@@ -115,6 +115,71 @@ Alternative objectives, EMA settings, and the direct policy baseline are under
 [`configs/libero/ablations`](configs/libero/ablations/README.md). Explicit
 frame-backed configs are provided for controlled input-pipeline ablations.
 
+## Released Checkpoints
+
+The Stage 2 checkpoints used for the released LIBERO and CALVIN results are
+available on Hugging Face:
+
+- [kzzwang/SLIM-LIBERO](https://huggingface.co/kzzwang/SLIM-LIBERO): epoch 40,
+  97.50% on LIBERO and 77.45% on LIBERO-Plus.
+- [kzzwang/SLIM-CALVIN](https://huggingface.co/kzzwang/SLIM-CALVIN): epoch 15,
+  average successful sequence length 4.556 on CALVIN ABC-D.
+
+Install the Hugging Face CLI and download each complete release directory. No
+authentication is required for these public repositories.
+
+```bash
+python -m pip install --upgrade huggingface_hub
+
+export SLIM_RELEASE_ROOT="$PWD/checkpoints/releases"
+hf download kzzwang/SLIM-LIBERO \
+  --local-dir "$SLIM_RELEASE_ROOT/SLIM-LIBERO"
+hf download kzzwang/SLIM-CALVIN \
+  --local-dir "$SLIM_RELEASE_ROOT/SLIM-CALVIN"
+
+export SLIM_LIBERO_CHECKPOINT="$SLIM_RELEASE_ROOT/SLIM-LIBERO/checkpoints/epoch_40_pytorch_model.pt"
+export SLIM_CALVIN_CHECKPOINT="$SLIM_RELEASE_ROOT/SLIM-CALVIN/checkpoints/epoch_15_pytorch_model.pt"
+```
+
+Keep each downloaded directory intact: the policy server reads the included
+`config.yaml` and `action_stats.json` from the release root.
+
+After configuring the LIBERO environments below, reproduce both LIBERO
+protocols with:
+
+```bash
+bash scripts/evaluate_all_8gpu.sh \
+  "$SLIM_LIBERO_CHECKPOINT" \
+  outputs/slim_libero_release \
+  12000
+```
+
+This runs standard LIBERO first and then LIBERO-Plus. To evaluate the CALVIN
+release, configure the CALVIN variables documented below, start the policy
+server in the training environment, and run the simulator client in the CALVIN
+environment:
+
+```bash
+# Terminal 1: SLIM training environment
+"$SLIM_TRAIN_PYTHON" -m slim.serving.server \
+  --checkpoint "$SLIM_CALVIN_CHECKPOINT" \
+  --port 10093 \
+  --bf16
+
+# Terminal 2: CALVIN Python 3.8 environment
+export PYTHONPATH=/path/to/SLIM
+export PYOPENGL_PLATFORM=egl
+"$SLIM_CALVIN_PYTHON" -m slim.evaluation.calvin.evaluate \
+  --dataset-path "$CALVIN_ROOT/dataset/task_ABC_D" \
+  --action-stats "$SLIM_RELEASE_ROOT/SLIM-CALVIN/action_stats.json" \
+  --dataset-name calvin_ABC_D_lerobot \
+  --action-horizon 12 \
+  --exec-stride 12 \
+  --host 127.0.0.1 \
+  --port 10093 \
+  --output-dir evaluation_outputs/calvin_release
+```
+
 ## Evaluation
 
 Standard LIBERO and LIBERO-Plus must use separate Python 3.11 environments
