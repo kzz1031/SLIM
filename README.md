@@ -122,8 +122,9 @@ available on Hugging Face:
 
 - [kzzwang/SLIM-LIBERO](https://huggingface.co/kzzwang/SLIM-LIBERO): epoch 40,
   97.50% on LIBERO and 77.45% on LIBERO-Plus.
-- [kzzwang/SLIM-CALVIN](https://huggingface.co/kzzwang/SLIM-CALVIN): epoch 15,
-  average successful sequence length 4.556 on CALVIN ABC-D.
+- [kzzwang/SLIM-CALVIN](https://huggingface.co/kzzwang/SLIM-CALVIN): epoch 15
+  selected from a 40-epoch Stage 2 run, with an average successful sequence
+  length of 4.556 on CALVIN ABC-D.
 
 Install the Hugging Face CLI and download each complete release directory. No
 authentication is required for these public repositories.
