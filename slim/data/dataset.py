@@ -19,6 +19,20 @@ from slim.data.mixtures import (
 )
 
 
+def _atomic_write_json(path: Path, payload: Dict[str, Any]) -> None:
+    """Write JSON without exposing a partially written cache to other ranks."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    try:
+        with open(temporary, "w", encoding="utf-8") as handle:
+            json.dump(payload, handle, indent=2)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 class _VideoContainerCache:
     """Per-process LRU cache for open av.Container objects.
 
@@ -972,22 +986,34 @@ class LeRobotBaseDataset(Dataset):
                 else None
             )
             if stats_path is not None and stats_path.exists():
-                with open(stats_path, "r", encoding="utf-8") as f:
-                    payload = json.load(f)
-                loaded_stats = {
-                    "q01": np.asarray(payload["q01"], dtype=np.float32),
-                    "q99": np.asarray(payload["q99"], dtype=np.float32),
-                }
-                if self._stats_cache_is_compatible(payload, loaded_stats):
-                    result[key] = loaded_stats
-                    print(f"[SLIM][ACTION_STATS] Loaded cached stats for source '{key}': {stats_path}", flush=True)
-                    continue
-                print(
-                    f"[SLIM][ACTION_STATS] Ignoring cached stats for source '{key}' "
-                    f"because its action field, projection, normalization, or dimensions "
-                    f"do not match: {stats_path}",
-                    flush=True,
-                )
+                try:
+                    with open(stats_path, "r", encoding="utf-8") as f:
+                        payload = json.load(f)
+                    loaded_stats = {
+                        "q01": np.asarray(payload["q01"], dtype=np.float32),
+                        "q99": np.asarray(payload["q99"], dtype=np.float32),
+                    }
+                except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+                    print(
+                        f"[SLIM][ACTION_STATS] Ignoring unreadable cache for source "
+                        f"'{key}': {stats_path} ({exc})",
+                        flush=True,
+                    )
+                else:
+                    if self._stats_cache_is_compatible(payload, loaded_stats):
+                        result[key] = loaded_stats
+                        print(
+                            f"[SLIM][ACTION_STATS] Loaded cached stats for source "
+                            f"'{key}': {stats_path}",
+                            flush=True,
+                        )
+                        continue
+                    print(
+                        f"[SLIM][ACTION_STATS] Ignoring cached stats for source '{key}' "
+                        f"because its action field, projection, normalization, or dimensions "
+                        f"do not match: {stats_path}",
+                        flush=True,
+                    )
             if key not in result:
                 n = len(episodes)
                 print(
@@ -997,9 +1023,7 @@ class LeRobotBaseDataset(Dataset):
                 stats = self._compute_stats_for_episodes(episodes)
                 result[key] = stats
                 if stats_path is not None:
-                    stats_path.parent.mkdir(parents=True, exist_ok=True)
-                    with open(stats_path, "w", encoding="utf-8") as f:
-                        json.dump(self._stats_payload(stats), f, indent=2)
+                    _atomic_write_json(stats_path, self._stats_payload(stats))
                     print(f"[SLIM][ACTION_STATS] Saved stats for source '{key}': {stats_path}", flush=True)
         return result
 
@@ -1049,12 +1073,7 @@ class LeRobotBaseDataset(Dataset):
         target.mkdir(parents=True, exist_ok=True)
         for key, stats in self._per_source_stats.items():
             p = target / f"action_stats_{key}.json"
-            with open(p, "w", encoding="utf-8") as f:
-                json.dump(
-                    self._stats_payload(stats),
-                    f,
-                    indent=2,
-                )
+            _atomic_write_json(p, self._stats_payload(stats))
 
     # ------------------------------------------------------------------
     # Dataset protocol

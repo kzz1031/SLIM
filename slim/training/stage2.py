@@ -190,7 +190,6 @@ def main(
     )
     if accelerator.is_main_process:
         OmegaConf.save(cfg, run_dir / "config.yaml")
-        train_ds.save_action_stats()
         train_ds.save_action_stats(run_dir)
 
     model = SLIMModel(cfg)
