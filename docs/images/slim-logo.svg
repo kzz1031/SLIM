@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1254 1254" role="img" aria-labelledby="title desc">
+  <title id="title">SLIM blue geometric rabbit logo</title>
+  <desc id="desc">A blue geometric rabbit head with segmented latent-token ears on a transparent background.</desc>
+  <defs>
+    <linearGradient id="blueMain" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14A0F5"/>
+      <stop offset="0.52" stop-color="#1689EF"/>
+      <stop offset="1" stop-color="#155BD8"/>
+    </linearGradient>
+    <linearGradient id="blueEar" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#119CF2"/>
+      <stop offset="1" stop-color="#1375DC"/>
+    </linearGradient>
+    <linearGradient id="blueDark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0E72D8"/>
+      <stop offset="1" stop-color="#064AAF"/>
+    </linearGradient>
+    <linearGradient id="faceLight" x1="0.18" y1="0" x2="0.82" y2="1">
+      <stop offset="0" stop-color="#18A1F4"/>
+      <stop offset="0.58" stop-color="#1689EF"/>
+      <stop offset="1" stop-color="#1569DE"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Segmented latent-token ears -->
+  <g fill="url(#blueEar)">
+    <path d="M332 147 Q330 137 339 142 L489 230 Q494 233 495 241 L501 286 Q503 296 492 296 H364 Q354 296 353 287 Z"/>
+    <path d="M365 311 H496 Q506 311 508 321 L521 423 Q523 434 512 434 H380 Q370 434 369 424 L356 322 Q355 311 365 311 Z"/>
+    <path d="M385 447 H516 Q526 447 528 457 L541 559 Q543 570 532 570 H401 Q391 570 389 560 L376 458 Q375 447 385 447 Z"/>
+
+    <path d="M922 147 Q924 137 915 142 L765 230 Q760 233 759 241 L753 286 Q751 296 762 296 H890 Q900 296 901 287 Z"/>
+    <path d="M889 311 H758 Q748 311 746 321 L733 423 Q731 434 742 434 H874 Q884 434 885 424 L898 322 Q899 311 889 311 Z"/>
+    <path d="M869 447 H738 Q728 447 726 457 L713 559 Q711 570 722 570 H853 Q863 570 865 560 L878 458 Q879 447 869 447 Z"/>
+  </g>
+
+  <!-- Lower ear hinges, sitting behind the head -->
+  <path d="M396 582 H548 L551 626 L456 704 Z" fill="url(#blueDark)"/>
+  <path d="M858 582 H706 L703 626 L798 704 Z" fill="url(#blueDark)"/>
+
+  <!-- Geometric rabbit head -->
+  <path d="M535 609 Q529 609 523 615 L424 738 Q421 742 420 748 L379 920 Q377 928 383 935 L519 1088 Q525 1095 535 1095 H719 Q729 1095 735 1088 L871 935 Q877 928 875 920 L834 748 Q833 742 830 738 L731 615 Q725 609 719 609 Z" fill="url(#faceLight)"/>
+
+  <!-- Faceted cheek and chin shading -->
+  <path d="M424 756 L465 862 L536 891 L519 1088 L383 935 Z" fill="url(#blueMain)" opacity="0.58"/>
+  <path d="M830 756 L789 862 L718 891 L735 1088 L871 935 Z" fill="url(#blueMain)" opacity="0.58"/>
+  <path d="M519 1088 L627 1009 L735 1088 Q729 1095 719 1095 H535 Q525 1095 519 1088 Z" fill="url(#blueDark)" opacity="0.72"/>
+
+  <!-- Angular eyes -->
+  <path d="M428 755 L462 862 L537 894 L500 797 Z" fill="url(#blueDark)"/>
+  <path d="M826 755 L792 862 L717 894 L754 797 Z" fill="url(#blueDark)"/>
+  <path d="M460 797 L493 852 L530 886 L480 855 Z" fill="#FFFFFF"/>
+  <path d="M794 797 L761 852 L724 886 L774 855 Z" fill="#FFFFFF"/>
+
+  <!-- Nose and mouth -->
+  <path d="M577 941 H677 L627 982 Z" fill="#FFFFFF"/>
+  <path d="M617 973 H637 V1007 Q637 1017 646 1022 L687 1042 L673 1051 L627 1027 L581 1051 L567 1042 L608 1022 Q617 1017 617 1007 Z" fill="#FFFFFF"/>
+</svg>

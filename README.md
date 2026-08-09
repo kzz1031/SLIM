@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/slim-logo.svg" alt="SLIM logo" width="180">
+</p>
+
 # SLIM
 
 **SLIM: Self-supervised Latent Interaction Model** is a compact,
