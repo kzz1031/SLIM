@@ -3,7 +3,8 @@
   "release": {
     "repository": "https://github.com/kzz1031/SLIM",
     "canonical_implementation_commit": "454caffb5d7b67e8c0a6152176062f7e1e478360",
-    "note": "This revision defines the model, training, serving, and evaluation implementation used by the canonical recipe. Later documentation-only revisions do not change it."
+    "training_source_commit": "22ef6be64d07eea94b43a3711699df36453441e9",
+    "note": "The released checkpoint was trained at training_source_commit. canonical_implementation_commit is the public reproduction snapshot with canonical config paths, evaluation reporting, and stricter checkpoint validation; it preserves the released run's forward pass, losses, optimizer, and data recipe."
   },
   "configs": {
     "stage1": {
@@ -197,10 +198,32 @@
       "sharding": "interleaved",
       "resume": "per-case marker",
       "reference": {
-        "status": "pending",
-        "successes": null,
+        "status": "complete",
+        "successes": 7768,
         "rollouts": 10030,
-        "success_rate": null
+        "success_rate": 0.7744765702891326,
+        "suite_results": {
+          "libero_10": {
+            "successes": 1884,
+            "rollouts": 2519,
+            "success_rate": 0.7479158396188964
+          },
+          "libero_spatial": {
+            "successes": 2175,
+            "rollouts": 2402,
+            "success_rate": 0.9054954204829309
+          },
+          "libero_object": {
+            "successes": 2097,
+            "rollouts": 2518,
+            "success_rate": 0.8328038125496425
+          },
+          "libero_goal": {
+            "successes": 1612,
+            "rollouts": 2591,
+            "success_rate": 0.6221536086453107
+          }
+        }
       }
     }
   }

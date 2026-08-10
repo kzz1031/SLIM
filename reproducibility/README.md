@@ -6,8 +6,14 @@ of truth; this page summarizes the settings needed to reproduce it.
 
 ## Frozen revision and configurations
 
-The canonical implementation revision is
-`454caffb5d7b67e8c0a6152176062f7e1e478360`.
+The released checkpoint was trained from source revision
+`22ef6be64d07eea94b43a3711699df36453441e9`. The public reproduction snapshot
+is `454caffb5d7b67e8c0a6152176062f7e1e478360`; it adds the canonical public
+configuration paths, evaluation reporting, and stricter checkpoint validation
+without changing the model forward pass, losses, optimizer, or data recipe used
+for the released run.
+
+Use the public reproduction snapshot for a clean reproduction:
 
 | Stage | Configuration | SHA-256 |
 | --- | --- | --- |
@@ -96,10 +102,9 @@ Standard LIBERO evaluates 50 trials for every task in LIBERO-10, Spatial,
 Object, and Goal, for 2,000 rollouts total. The canonical result is
 1,950/2,000, or 97.50%.
 
-LIBERO-Plus evaluates 10,030 cases with 32 interleaved workers over eight
-policy servers and supports per-case marker resume. Its canonical reference
-entry remains `pending` until the complete run for this exact recipe is
-finished; no result from a different input-pipeline variant is substituted.
+LIBERO-Plus evaluates 10,030 cases with 32 interleaved workers over eight policy
+servers and supports per-case marker resume. The canonical result is
+7,768/10,030, or 77.45%, with complete marker coverage.
 
 Both protocols execute action chunks of length 8, send the 7D proprioceptive
 state, and disable video recording by default. See the root README for the

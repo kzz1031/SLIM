@@ -1,3 +1,8 @@
+# Portions adapted from msgpack-numpy.
+# Copyright (c) 2013-2022, Lev E. Givon. All rights reserved.
+# Distributed under the BSD 3-Clause License; see
+# third_party_licenses/msgpack-numpy-BSD-3-Clause.txt.
+
 """Adds NumPy array support to msgpack.
 
 msgpack is good for (de)serializing data over a network for multiple reasons:

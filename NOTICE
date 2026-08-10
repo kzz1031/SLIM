@@ -1,7 +1,16 @@
 SLIM includes code derived from the StarVLA research repository. The upstream
 license text, including its attribution requirements, is preserved in LICENSE.
-The action encoder includes NVIDIA-derived code under Apache-2.0; its source
-file retains the required SPDX notice.
+
+Third-party source included in this repository:
+
+- `slim/model/action_encoder.py` includes NVIDIA-derived code licensed under
+  Apache License 2.0. Its source header preserves the NVIDIA copyright and
+  SPDX notice. The complete license is in
+  `third_party_licenses/Apache-2.0.txt`.
+- `slim/serving/msgpack_numpy.py` includes code adapted from msgpack-numpy,
+  Copyright (c) 2013-2022 Lev E. Givon, licensed under the BSD 3-Clause
+  License. The complete notice is in
+  `third_party_licenses/msgpack-numpy-BSD-3-Clause.txt`.
 
 LIBERO and LIBERO-Plus are separate projects and are not redistributed here.
 Their licenses apply when those environments are installed.
