@@ -4,6 +4,10 @@
 
 # SLIM
 
+<p align="center">
+  <a href="https://kzz1031.github.io/slim-project-page/"><strong>Project Page</strong></a>
+</p>
+
 **SLIM: Self-supervised Latent Interaction Model** is a compact,
 language-conditioned policy for robot manipulation. It learns action-grounded
 predictive representations before optimizing a flow-matching control policy.
