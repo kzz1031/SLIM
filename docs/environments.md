@@ -15,10 +15,9 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
-Clone the official DINOv2 repository under
-`${TORCH_HOME}/hub/facebookresearch_dinov2_main`, then place
-`dinov2_vitb14_pretrain.pth` in `${DINOV2_MODEL_DIR}`. The exact source-tree
-and weight hashes used for the reported runs are recorded in
+Download the pinned DINOv2-B/14 source and weights and the complete T5-small
+snapshot using the [model asset instructions](data.md#model-assets). The exact
+source revision and weight hashes used for the reported runs are recorded in
 `reproducibility/canonical_recipe.json`.
 
 ## LIBERO

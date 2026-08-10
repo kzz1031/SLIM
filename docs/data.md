@@ -91,7 +91,110 @@ frame backend is retained for parity with the original per-episode conversion.
 
 ## Model assets
 
-SLIM uses DINOv2-B/14 and T5-small. Keep both assets local and point
-`DINOV2_MODEL_DIR` and `T5_MODEL_DIR` to them. The source-tree and weight hashes
-used by the canonical recipe are recorded in
-[`reproducibility/canonical_recipe.json`](../reproducibility/canonical_recipe.json).
+SLIM uses the official DINOv2-B/14 PyTorch checkpoint and the complete
+`google-t5/t5-small` Hugging Face snapshot. The training jobs load both assets
+with local-only paths.
+
+Choose persistent locations first:
+
+```bash
+export TORCH_HOME=/path/to/torch-cache
+export DINOV2_MODEL_DIR=/path/to/dinov2-vitb14
+export T5_MODEL_DIR=/path/to/t5-small
+
+mkdir -p "$TORCH_HOME/hub" "$DINOV2_MODEL_DIR" "$T5_MODEL_DIR"
+```
+
+### DINOv2-B/14
+
+SLIM instantiates DINOv2 through its official PyTorch Hub source. Clone that
+source into the exact directory expected by `torch.hub`, then download the
+official ViT-B/14 backbone checkpoint:
+
+```bash
+git clone https://github.com/facebookresearch/dinov2.git \
+  "$TORCH_HOME/hub/facebookresearch_dinov2_main"
+git -C "$TORCH_HOME/hub/facebookresearch_dinov2_main" checkout --detach \
+  7764ea0f912e53c92e82eb78a2a1631e92725fc8
+
+curl -fL --retry 5 \
+  https://dl.fbaipublicfiles.com/dinov2/dinov2_vitb14/dinov2_vitb14_pretrain.pth \
+  -o "$DINOV2_MODEL_DIR/dinov2_vitb14_pretrain.pth"
+```
+
+If the source directory already exists, update or replace it deliberately
+instead of nesting a second clone inside it. The resulting layout must include:
+
+```text
+$TORCH_HOME/hub/facebookresearch_dinov2_main/hubconf.py
+$DINOV2_MODEL_DIR/dinov2_vitb14_pretrain.pth
+```
+
+Do not substitute `facebook/dinov2-base` from Hugging Face. Its Transformers
+state-dict keys do not match the official PyTorch Hub architecture used here.
+
+### T5-small
+
+Install the Hugging Face CLI and download the complete pinned snapshot. The
+tokenizer and configuration files are required in addition to
+`model.safetensors`.
+
+```bash
+python -m pip install --upgrade huggingface_hub
+
+hf download google-t5/t5-small \
+  --revision a9fdd0943b3d9aaa74f3dab502f1686e60ec2c0d \
+  --include "*.json" "*.model" "*.safetensors" \
+  --local-dir "$T5_MODEL_DIR"
+```
+
+### Verify the assets
+
+The canonical weight hashes are:
+
+```bash
+printf '%s  %s\n' \
+  0b8b82f85de91b424aded121c7e1dcc2b7bc6d0adeea651bf73a13307fad8c73 \
+  "$DINOV2_MODEL_DIR/dinov2_vitb14_pretrain.pth" | sha256sum --check
+
+printf '%s  %s\n' \
+  bd944e5f1b3ad9b70dd9d00010a517059e19265671076b8b0a4a58d9491842bc \
+  "$T5_MODEL_DIR/model.safetensors" | sha256sum --check
+
+(
+  cd "$TORCH_HOME/hub/facebookresearch_dinov2_main"
+  find . -type f ! -path './.git/*' ! -path '*/__pycache__/*' -print0 \
+    | sort -z | xargs -0 sha256sum | sha256sum
+)
+```
+
+The final command must print source-tree hash
+`949c3df7acb4b4dd097b6d4c7de228d058f1fded32584d397d0848fb2ab815e2`.
+
+Run a local-only smoke test from the SLIM training environment:
+
+```bash
+python - <<'PY'
+import os
+from pathlib import Path
+
+import torch
+from transformers import AutoTokenizer, T5EncoderModel
+
+hub_source = Path(torch.hub.get_dir()) / "facebookresearch_dinov2_main"
+dino_weights = Path(os.environ["DINOV2_MODEL_DIR"]) / "dinov2_vitb14_pretrain.pth"
+t5_root = os.environ["T5_MODEL_DIR"]
+
+dino = torch.hub.load(
+    str(hub_source), "dinov2_vitb14", source="local", pretrained=False
+)
+state = torch.load(dino_weights, map_location="cpu", weights_only=True)
+dino.load_state_dict(state, strict=True)
+AutoTokenizer.from_pretrained(t5_root, local_files_only=True)
+T5EncoderModel.from_pretrained(t5_root, local_files_only=True)
+print("DINOv2-B/14 and T5-small loaded successfully from local assets.")
+PY
+```
+
+The expected DINOv2 source-tree hash and both weight hashes are also recorded
+in [`reproducibility/canonical_recipe.json`](../reproducibility/canonical_recipe.json).

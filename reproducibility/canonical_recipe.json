@@ -84,6 +84,7 @@
     "vision_encoder": {
       "name": "DINOv2-B/14",
       "source_repository": "https://github.com/facebookresearch/dinov2",
+      "source_commit": "7764ea0f912e53c92e82eb78a2a1631e92725fc8",
       "weight_file": "dinov2_vitb14_pretrain.pth",
       "weight_sha256": "0b8b82f85de91b424aded121c7e1dcc2b7bc6d0adeea651bf73a13307fad8c73",
       "source_tree_sha256": "949c3df7acb4b4dd097b6d4c7de228d058f1fded32584d397d0848fb2ab815e2"
@@ -91,6 +92,7 @@
     "language_encoder": {
       "name": "google-t5/t5-small",
       "source_repository": "https://huggingface.co/google-t5/t5-small",
+      "source_revision": "a9fdd0943b3d9aaa74f3dab502f1686e60ec2c0d",
       "weight_file": "model.safetensors",
       "weight_sha256": "bd944e5f1b3ad9b70dd9d00010a517059e19265671076b8b0a4a58d9491842bc"
     }

@@ -47,21 +47,17 @@ python -m pip install -r requirements.txt
 python -m pip install -e .
 ```
 
-Download DINOv2-B/14 and T5-small locally, then configure machine-specific
-paths:
+Download DINOv2-B/14 and T5-small using the commands in
+[Model assets](docs/data.md#model-assets), then configure machine-specific paths:
 
 ```bash
 export LIBERO_DATA_ROOT=/path/to/lerobot/libero
+export TORCH_HOME=/path/to/torch-cache
 export DINOV2_MODEL_DIR=/path/to/dinov2-vitb14
 export T5_MODEL_DIR=/path/to/t5-small
 export SLIM_CACHE_DIR=/path/to/cache
 export SLIM_LANGUAGE_CACHE=/path/to/language_embeddings  # optional
 ```
-
-`DINOV2_MODEL_DIR` must contain `dinov2_vitb14_pretrain.pth`, and the DINOv2
-source checkout must be available at
-`${TORCH_HOME:-$HOME/.cache/torch}/hub/facebookresearch_dinov2_main`.
-`T5_MODEL_DIR` must contain a local T5-small checkpoint.
 
 See [docs/data.md](docs/data.md) for dataset downloads and schemas, and
 [docs/environments.md](docs/environments.md) for the exact training and
