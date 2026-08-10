@@ -299,8 +299,8 @@ reference results.
 
 The configurations under [`configs/libero/ablations`](configs/libero/ablations/README.md)
 are published for controlled comparisons but are not part of the canonical
-recipe. Historical checkpoints remain loadable through `slim.compat.legacy`;
-unsupported experimental auxiliary heads fail strict loading.
+recipe. Checkpoint loading requires the public SLIM config schema and rejects
+unsupported model parameters instead of silently dropping them.
 
 ## License
 

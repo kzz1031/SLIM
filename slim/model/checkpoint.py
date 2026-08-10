@@ -8,7 +8,7 @@ from pathlib import Path
 import torch
 from omegaconf import OmegaConf
 
-from slim.compat.legacy import to_runtime_config
+from slim.model.config import validate_public_config
 
 
 def find_action_stats(run_dir: Path) -> Path:
@@ -29,7 +29,7 @@ def load_run_metadata(checkpoint: str | Path):
     config_path = run_dir / "config.yaml"
     if not config_path.exists():
         raise FileNotFoundError(config_path)
-    config = to_runtime_config(OmegaConf.load(config_path))
+    config = OmegaConf.create(validate_public_config(OmegaConf.load(config_path)))
     with find_action_stats(run_dir).open("r", encoding="utf-8") as handle:
         stats = json.load(handle)
     return config, stats

@@ -16,7 +16,6 @@ from libero.libero import benchmark, get_libero_path
 from libero.libero.envs import OffScreenRenderEnv
 
 from slim.evaluation.libero.environment import ModelClient
-from slim.compat.legacy import to_public_config
 
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
@@ -309,7 +308,12 @@ def _find_checkpoint_config(checkpoint: str) -> pathlib.Path | None:
 def _read_state_key(config_path: pathlib.Path) -> str | None:
     with config_path.open("r", encoding="utf-8") as handle:
         config = yaml.safe_load(handle) or {}
-    config = to_public_config(config)
+    if not isinstance(config, dict) or not all(
+        key in config for key in ("model", "data", "training")
+    ):
+        raise ValueError(
+            "Checkpoint config must use the public SLIM model/data/training schema"
+        )
     state_key = config.get("data", {}).get("state_key")
     return str(state_key).strip() if state_key else None
 
@@ -342,7 +346,7 @@ def _resolve_state_representation(
 
     logging.warning(
         "Could not determine state representation from checkpoint config/state_key; "
-        "falling back to legacy axis_angle. Use --state_representation to override."
+        "falling back to axis_angle. Use --state_representation to override."
     )
     return "axis_angle", state_key, config_path
 

@@ -1,8 +1,10 @@
 import os
 from pathlib import Path
 
-from slim.compat.legacy import to_public_config, to_runtime_config
+import pytest
+
 from slim.config import load_config
+from slim.model.config import to_runtime_config
 from slim.training.common import pin_run_to_resume_state
 
 
@@ -12,15 +14,18 @@ os.environ.setdefault("DINOV2_MODEL_DIR", "/tmp/dinov2")
 os.environ.setdefault("T5_MODEL_DIR", "/tmp/t5")
 
 
-def test_public_config_round_trip():
+def test_public_config_compiles_to_runtime_schema():
     public = load_config(ROOT / "configs/libero/stage1_idm0125_fdm1_h8.yaml")
     runtime = to_runtime_config(public)
     assert runtime.datasets.vla_data.data_sources[0].data_mix == "libero_all_90"
-    restored = to_public_config(runtime)
-    assert restored.model.name == "SLIM"
-    assert restored.training.objective == "idm_fdm"
-    assert restored.model.action_horizon == 8
-    assert restored.data.sources[0].data_mix == "libero_all_90"
+    assert runtime.framework.name == "SLIM"
+    assert runtime.framework.action_model.mot.task_mode == "idm_fdm"
+    assert runtime.framework.action_model.action_horizon == 8
+
+
+def test_non_public_config_schema_is_rejected():
+    with pytest.raises(ValueError, match="public SLIM config schema"):
+        to_runtime_config({"framework": {}, "datasets": {}, "trainer": {}})
 
 
 def test_ablation_inheritance():
