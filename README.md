@@ -311,14 +311,16 @@ unsupported model parameters instead of silently dropping them.
 If you use SLIM in your research, please cite our paper.
 
 ```bibtex
-@inproceedings{wang2027slim05b,
-  title     = {{SLIM-0.5B}: Learning Action-Grounded Predictive Latents for Robot Manipulation},
-  author    = {Jingkai Wang and Zihan Tang and Gu Zhang and Mingyu Cao and
-               Jiapeng Chen and Jingjiao Zhao and Xiansheng Chen and Pengwei Wang and
-               Lemao Liu and Dejing Dou},
-  booktitle = {International Conference on Learning Representations},
-  year      = {2027},
-  url       = {https://arxiv.org/abs/2608.09771}
+@misc{wang2026slim05blearningactiongroundedpredictive,
+  title         = {{SLIM-0.5B}: Learning Action-Grounded Predictive Latents for Robot Manipulation},
+  author        = {Jingkai Wang and Zihan Tang and Gu Zhang and Mingyu Cao and
+                   Jiapeng Chen and Jingjiao Zhao and Xiansheng Chen and Pengwei Wang and
+                   Lemao Liu and Dejing Dou},
+  year          = {2026},
+  eprint        = {2608.09771},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.RO},
+  url           = {https://arxiv.org/abs/2608.09771}
 }
 ```
 
