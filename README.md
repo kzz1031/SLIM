@@ -4,6 +4,8 @@
 
 # SLIM
 
+<p align="center"><strong>Accepted at ICLR 2027</strong></p>
+
 <p align="center">
   <a href="https://kzz1031.github.io/slim-project-page/"><strong>Project Page</strong></a> |
   <a href="https://arxiv.org/pdf/2608.09771"><strong>Paper</strong></a>
