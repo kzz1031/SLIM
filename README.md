@@ -8,7 +8,8 @@
 
 <p align="center">
   <a href="https://kzz1031.github.io/slim-project-page/"><strong>Project Page</strong></a> |
-  <a href="https://arxiv.org/pdf/2608.09771"><strong>Paper</strong></a>
+  <a href="https://arxiv.org/pdf/2608.09771"><strong>Paper</strong></a> |
+  <a href="#citation"><strong>Citation</strong></a>
 </p>
 
 **SLIM: Self-supervised Latent Interaction Model** is a compact,
@@ -304,6 +305,22 @@ The configurations under [`configs/libero/ablations`](configs/libero/ablations/R
 are published for controlled comparisons but are not part of the canonical
 recipe. Checkpoint loading requires the public SLIM config schema and rejects
 unsupported model parameters instead of silently dropping them.
+
+## Citation
+
+If you use SLIM in your research, please cite our paper.
+
+```bibtex
+@inproceedings{wang2027slim05b,
+  title     = {{SLIM-0.5B}: Learning Action-Grounded Predictive Latents for Robot Manipulation},
+  author    = {Jingkai Wang and Zihan Tang and Gu Zhang and Mingyu Cao and
+               Jiapeng Chen and Jingjiao Zhao and Xiansheng Chen and Pengwei Wang and
+               Lemao Liu and Dejing Dou},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2027},
+  url       = {https://arxiv.org/abs/2608.09771}
+}
+```
 
 ## License
 
